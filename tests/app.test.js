@@ -1,0 +1,29 @@
+const PART=process.argv[2];const {chromium}=require('playwright'),fs=require('fs'),assert=require('assert');const T=require('path').join(require('os').tmpdir(),'mizan-');let bad=0;
+const ok=(n,c,x='')=>{console.log(c?'pass':'FAIL',n,x);if(!c)bad++};
+(async()=>{const b=await chromium.launch(),U=(process.env.MIZAN_URL||'http://localhost:8123/');
+const c=await b.newContext({viewport:{width:1200,height:900},timezoneId:'America/Chicago',acceptDownloads:true}),p=await c.newPage();p.setDefaultTimeout(6000);const errs=[],ext=[];
+p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>m.type()==='error'&&errs.push(m.text()));p.on('request',r=>{if(!r.url().startsWith(U)&&!/^(blob:|data:)/.test(r.url()))ext.push(r.url())});p.on('dialog',d=>d.accept());
+const go=async h=>{await p.goto(U+'#'+h);await p.waitForTimeout(250)},db=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('mizan.v1')));
+await go('overview');ok('sample not saved',await db()===null);console.log('  headline:',await p.textContent('h1'));
+await p.click('text=Start my own log');await p.waitForTimeout(200);ok('starts empty',Object.keys((await db()).days).length===0);
+if(PART==='a'){for(const r of ['overview','trends','prayer','mcat','records','settings','log']){await go(r);ok('empty '+r,(await p.textContent('main')).length>30&&!/NaN|undefined|Infinity|\[object/.test(await p.textContent('main')))}
+const time=async(l,v)=>{await p.getByLabel(l,{exact:true}).fill(v);await p.getByLabel(l,{exact:true}).blur()};
+await time('In bed','23:30');await time('Woke up','06:45');await time('Minutes awake','15');await p.click('.scale:has-text("Focus") button:has-text("4")');await p.locator('.prayers select').first().selectOption('jamaah');await p.click('text=Add study session');
+await p.locator('textarea').fill('=HYPERLINK("x")<img src=x onerror=alert(1)>');await p.locator('textarea').blur();
+await p.reload();await p.waitForTimeout(300);let d=Object.values((await db()).days)[0];ok('log persists',d.bed==='23:30'&&d.focus===4&&d.prayers.fajr==='jamaah'&&d.study.length===1);
+await go('records');ok('slept 7.00 across midnight',(await p.textContent('table')).includes('7.00'));ok('journal html stays text',await p.locator('table img').count()===0);
+const [dl]=await Promise.all([p.waitForEvent('download'),p.click('text=Download spreadsheet')]);ok('csv formula neutralised',fs.readFileSync(await dl.path(),'utf8').includes(`"'=HYPER`));
+}else{await go('supplements');await p.waitForSelector('input[type=search]');
+const add=async(q,n)=>{await p.fill('input[type=search]',q);await p.getByRole('button',{name:`Add ${n} to stack`,exact:true}).click();await p.waitForTimeout(80)};
+await add('ferrous sulfate','Ferrous Sulfate');await add('synthroid','Levothyroxine (thyroxine)');await add('kalonji','Black seed (Nigella sativa)');await add('st john',"St. John's wort");await add('zoloft','Sertraline');await add('magnesium gly','Magnesium Glycinate');await add('zinc pico','Zinc Picolinate');await p.waitForTimeout(1200);
+let t=await p.textContent('main');ok('iron form + thyroid rule',/Ferrous Sulfate and Levothyroxine/.test(t));ok('SJW + sertraline first',(await p.locator('.ix h3').first().textContent()).includes('St. John'));ok('unknown flagged',/No interaction data exists here for Black seed/.test(t));ok('drug-drug warning',/not checked against each other/.test(t));ok('mined shown',await p.locator('details.ix').count()>0&&!/\[object/.test(t),await p.locator('details.ix').count());
+await p.locator('.item:has-text("Magnesium Glycinate") input[type=number]').first().fill('500');await p.locator('.item:has-text("Magnesium Glycinate") input[type=number]').first().blur();await p.waitForTimeout(300);ok('Mg limit',/500 mg a day/.test(await p.textContent('main')));
+await p.fill('input[type=search]','<b>odd</b> thing');await p.click('text=as my own item');ok('custom item',(await db()).stack.some(x=>x.id==='c-b-odd-b-thing'));
+let s0=Date.now();await go('supplements/C0024467');await p.waitForSelector('details.ix');ok('detail fast',Date.now()-s0<2000,Date.now()-s0+'ms');
+}if(PART==='a'){await go('mcat');await p.getByLabel('Exam name').fill('FL 1');for(const n of ['Chem/Phys','CARS','Bio/Biochem','Psych/Soc'])await p.locator('form').nth(1).getByLabel(n,{exact:true}).fill('126');await p.click('button:has-text("Add exam")');await p.waitForTimeout(200);ok('exam total 504',(await p.textContent('.facts')).includes('504'));
+await p.getByLabel('Questions',{exact:true}).fill('10');await p.getByLabel('Correct',{exact:true}).fill('12');await p.click('button:has-text("Add questions")');ok('12 of 10 rejected',(await db()).sets.length===0);
+await go('log');for(let i=0;i<6;i++){if(i===0)await p.locator('.rt').dispatchEvent('pointerdown');else{await p.waitForSelector('.rt.go',{timeout:5000});await p.waitForTimeout(60);await p.locator('.rt').dispatchEvent('pointerdown')}}d=Object.values((await db()).days)[0];ok('reaction saved',d.rt>30&&d.rt<800,d.rt);
+await go('settings');const [bk]=await Promise.all([p.waitForEvent('download'),p.click('main >> text=Download backup')]);const bp=T+'bk'+PART+'.json';await bk.saveAs(bp);const before=await db();
+fs.writeFileSync(T+'bad'+PART+'.json','{"v":2}');await p.setInputFiles('input[type=file]',T+'bad'+PART+'.json');await p.waitForTimeout(200);ok('bad backup refused, log kept',Object.keys((await db()).days).length===1);
+await p.click('text=Erase my log');await p.waitForTimeout(200);ok('erased',await db()===null);await go('settings');await p.setInputFiles('input[type=file]',bp);await p.waitForTimeout(300);const af=await db();ok('restore round trip',JSON.stringify(af.days)===JSON.stringify(before.days)&&af.stack.length===before.stack.length&&af.exams.length===1);
+}ok('no outside requests',ext.length===0,ext[0]);ok('no errors',errs.length===0,errs.join('|'));await b.close();console.log(bad?bad+' FAILED':'ALL PASS');process.exitCode=bad?1:0})().catch(e=>{console.log('CRASH',e.message);process.exit(1)})

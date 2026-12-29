@@ -15,6 +15,18 @@ Entries are stored in the browser's local storage and never leave it. The page's
 
 Then open http://localhost:8000. Opening index.html directly won't work, because browsers block modules loaded from a file.
 
+## Test it
+
+Needs Node and Playwright, which are only used for tests:
+
+    npm install --no-save playwright && npx playwright install chromium
+    python3 -m http.server 8123 &
+    node tests/app.test.js a
+    node tests/app.test.js b
+    node tests/game.test.js
+
+`node tests/screenshots.js <existing folder>` saves a picture of every page.
+
 ## Publish on GitHub Pages
 
 Settings, Pages, Deploy from a branch, `main`, `/ (root)`.

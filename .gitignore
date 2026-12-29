@@ -1,3 +1,5 @@
 mizan-backup-*.json
 mizan-log*.csv
 .DS_Store
+node_modules/
+package-lock.json
