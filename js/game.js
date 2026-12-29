@@ -53,10 +53,10 @@ export function summary() {
   return { ...level(xp), streak: streaks(), ch, today: score(S.today()) };
 }
 export function badges() {
-  const D = Object.entries(S.db.days), all = f => D.reduce((a, [, d]) => a + f(d), 0), st = S.db.settings, s = streaks(), ex = S.db.exams.map(S.total), gain = ex.length > 1 ? Math.max(...ex) - S.total([...S.db.exams].sort((a, b) => a.date.localeCompare(b.date))[0]) : 0;
+  const D = Object.entries(S.db.days), all = f => D.reduce((a, [, d]) => a + f(d), 0), st = S.db.settings, s = streaks();
   return [
     ['First entry', 'Log your first day', D.length, 1, 'mind'], ['Week one', 'Reach a 7-day streak', s.best, 7, 'mind'], ['Month strong', 'Reach a 30-day streak', s.best, 30, 'mind'], ['Full house', 'Score 100 in a day', Math.max(0, ...D.map(([k]) => score(k))), 100, 'mind'], ['Storyteller', 'Write 30 journal entries', all(d => d.note || d.win || d.next ? 1 : 0), 30, 'mind'],
-    ['Well rested', 'Hit your sleep goal 7 nights in a row', longest(d => S.sleepHours(d) >= st.sleepGoal), 7, 'sleep'], ['Deep work', 'Study 100 hours', Math.floor(all(d => S.studyHours(d) || 0)), 100, 'study'], ['Question bank', 'Answer 1,000 practice questions', S.db.sets.reduce((a, x) => a + x.done, 0), 1000, 'study'], ['Climber', 'Gain 10 points across full lengths', Math.max(0, gain), 10, 'study'],
+    ['Well rested', 'Hit your sleep goal 7 nights in a row', longest(d => S.sleepHours(d) >= st.sleepGoal), 7, 'sleep'], ['Deep work', 'Study 100 hours', Math.floor(all(d => S.studyHours(d) || 0)), 100, 'study'],
     ['Steadfast', 'Pray all five on time, 7 days in a row', longest(d => { const v = S.PRAYERS.map(p => d.prayers[p]); return v.every(x => ['ontime', 'jamaah', 'excused'].includes(x)); }), 7, 'prayer'], ['Before sunrise', 'Pray Fajr on time 30 times', all(d => ['ontime', 'jamaah'].includes(d.prayers.fajr) ? 1 : 0), 30, 'prayer'],
     ['Fueled', 'Hit your protein goal 7 days in a row', longest(d => d.protein >= st.proteinGoal), 7, 'body'], ['Hydrated', 'Hit your water goal 7 days in a row', longest(d => d.water >= st.waterGoal), 7, 'body'], ['In motion', 'Finish 25 workouts', all(d => d.workouts?.length || 0), 25, 'body'],
   ].map(([name, how, have, goal, group]) => ({ name, how, have: Math.min(have, goal), goal, group, won: have >= goal }));

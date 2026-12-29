@@ -59,18 +59,6 @@ export function daily(W, { days, vals, color, fmt, ref, refName, mode = 'bar', l
 }
 
 // Points at real dates joined by a line, labelled at the last point.
-export function scores(W, { pts, color, lo, hi, ref, refName, H = 260, fmt = String, step }) {
-  const L = 40, R = 46, T = 18, B = 26, g = s('svg', { viewBox: `0 0 ${W} ${H}`, height: H, role: 'group', 'aria-label': 'Scores over time' });
-  const t = pts.map(p => +new Date(p.date + 'T12:00')), a = t[0], z = t.at(-1), X = i => pts.length === 1 ? (L + W - R) / 2 : L + 8 + (t[i] - a) / (z - a || 1) * (W - L - R - 8), Y = v => T + (hi - v) / (hi - lo) * (H - T - B);
-  for (let v = lo; v <= hi; v += step) g.append(s('line', { x1: L, x2: W - R, y1: Y(v), y2: Y(v), stroke: 'var(--line)' }), s('text', { x: L - 8, y: Y(v) + 4, 'text-anchor': 'end' }, fmt(v)));
-  if (ref != null && ref >= lo && ref <= hi) g.append(s('line', { x1: L, x2: W - R, y1: Y(ref), y2: Y(ref), stroke: 'var(--ink2)', 'stroke-width': 1.5, 'stroke-dasharray': '6 4' }), s('text', { x: L + 6, y: Y(ref) - 7 }, `${refName} ${fmt(ref)}`));
-  g.append(s('path', { d: path(pts.map((p, i) => [X(i), Y(p.v)])), fill: 'none', stroke: color, 'stroke-width': 2, 'stroke-linejoin': 'round' }));
-  pts.forEach((p, i) => { const c = s('g', { tabindex: 0, role: 'img', 'aria-label': `${p.name}, ${fmtDate(p.date)}: ${fmt(p.v)}` }, s('circle', { cx: X(i), cy: Y(p.v), r: 14, fill: 'transparent' }), s('circle', { cx: X(i), cy: Y(p.v), r: 5, fill: color, stroke: 'var(--surface)', 'stroke-width': 2 })); hot(c, fmt(p.v), [[null, p.name], [null, fmtDate(p.date)]]); g.append(c); });
-  g.append(s('text', { class: 'strong', x: X(pts.length - 1) + 11, y: Y(pts.at(-1).v) + 4 }, fmt(pts.at(-1).v)));
-  if (pts.length > 1) g.append(s('text', { x: X(0) - 6, y: H - 6 }, fmtDate(pts[0].date)), s('text', { x: X(pts.length - 1), y: H - 6, 'text-anchor': 'middle' }, fmtDate(pts.at(-1).date))); else g.append(s('text', { x: X(0), y: H - 6, 'text-anchor': 'middle' }, fmtDate(pts[0].date)));
-  return g;
-}
-
 export function spark(vals, color) {
   const W = 150, H = 38, v = rolling(vals, 3), seen = v.filter(x => x != null); if (seen.length < 2) return s('svg', { viewBox: `0 0 ${W} ${H}`, height: H, 'aria-hidden': 'true' });
   const lo = Math.min(...seen), hi = Math.max(...seen), X = i => 4 + i * (W - 12) / (v.length - 1), Y = x => 5 + (hi - x) / (hi - lo || 1) * (H - 10), last = v.findLastIndex(x => x != null);

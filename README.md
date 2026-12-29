@@ -1,6 +1,6 @@
 # Mizan
 
-A daily log for sleep, study, food, water, workouts, supplements, prayer and MCAT progress, with points, streaks and badges. Plain HTML, CSS and JavaScript with no build step.
+A daily log for sleep, study, food, water, workouts, supplements and prayer, with points, streaks and badges. Plain HTML, CSS and JavaScript with no build step.
 
 ## Where the data goes
 
