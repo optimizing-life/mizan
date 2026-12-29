@@ -1,0 +1,37 @@
+# Mizan
+
+A daily log for sleep, study, food, water, workouts, supplements, prayer and MCAT progress, with points, streaks and badges. Plain HTML, CSS and JavaScript with no build step.
+
+## Where the data goes
+
+Entries are stored in the browser's local storage and never leave it. The page's security policy blocks requests to other servers. Never commit a backup file: this site is public.
+
+- Each browser holds its own log. Move between devices with Settings, Backup.
+- On iPhone, add the site to the Home Screen and log from there. Safari can delete site data after 7 days of use without a visit.
+
+## Run it
+
+    python3 -m http.server 8000
+
+Then open http://localhost:8000. Opening index.html directly won't work, because browsers block modules loaded from a file.
+
+## Publish on GitHub Pages
+
+Settings, Pages, Deploy from a branch, `main`, `/ (root)`.
+
+## Scoring
+
+Point weights, levels, streak rules and badges are all in `js/game.js`. Points stop at the goal. A day counts towards the streak at 60 points, and one missed day in any seven is forgiven.
+
+## Interaction data
+
+Two layers, kept separate on screen:
+
+1. A short rule list in `js/supps.js`, each with a link to its NIH, NCCIH or PubMed source.
+2. Sentences mined from PubMed by SUPP.AI (Wang et al., ACL 2020), not reviewed by anyone. Papers run to 2019. Rebuild with `tools/build_data.py`.
+
+A missing record means unknown, not safe. This is not medical advice.
+
+## Credits
+
+[SUPP.AI extracted data](https://github.com/lucylw/supp-ai-extracted-sdi-data) (MIT, Lucy Lu Wang), [name lists](https://github.com/allenai/supp-ai-data) (Apache 2.0, Allen Institute for AI), [adhan](https://github.com/batoulapps/adhan-js) (MIT), Archivo (SIL OFL). Substance names derive from the UMLS Metathesaurus.
