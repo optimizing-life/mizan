@@ -53,7 +53,7 @@ export function lost(copy) { return { days: Object.keys(copy.days).filter(k => !
 export function putBack({ days, items }, copy) { db.days = Object.fromEntries(Object.entries({ ...db.days, ...Object.fromEntries(days.map(k => [k, copy.days[k]])) }).sort((a, b) => a[0] < b[0] ? -1 : 1)); for (const [l, x] of items) db[l].push(x); return save(); }
 export function forget({ items }) { db.removed.push(...items.map(([l, x]) => code(l, x))); return save(); }
 export function start() { const theme = db.settings.theme; db = blank(); db.settings.theme = theme; sample = false; known = new Set(); navigator.storage?.persist?.(); return save(); }
-export function erase() { localStorage.removeItem(KEY); localStorage.removeItem(KEY + '.unreadable'); load(); }
+export function erase() { localStorage.removeItem(KEY); localStorage.removeItem(KEY + '.unreadable'); localStorage.removeItem('mizan.read'); load(); }
 export function restore(obj) { const next = clean(obj), old = [db, sample, known, trouble]; db = next; sample = false; known = codes(db); trouble = null; stored = ''; if (!save()) { [db, sample, known, trouble] = old; throw Error('This browser would not store the backup.'); } }
 
 // Backups are files, so check every field's shape before trusting one.

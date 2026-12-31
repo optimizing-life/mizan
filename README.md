@@ -92,6 +92,14 @@ Three lists on today's page: need to review, struggling with, doing well in. A t
 
 Six prompts. Each box has buttons for a bulleted or numbered list, and Enter carries the list on. The last entry shows beside the new one, and older ones are a button away.
 
+## Daily report
+
+The first tab, and the page that opens when you visit. Each report covers the day before plus last night's sleep, sorted into mood, body and chemistry. `js/report.js` works it out from the log every time, so past reports can be reread and follow any corrections. Each finding links to its study and says whether it was tested in people, is only a link, or was seen in mice.
+
+## Supplement research
+
+`js/evidence.js` holds what 25 common supplements do, what they have been studied for, how strong the evidence is, the dose studies used and the upper limit, each linked to PubMed, NIH or the FDA. It is a hand-written summary of those pages, checked in December 2026, and not medical advice.
+
 ## Interaction data
 
 Two layers, kept separate on screen:
