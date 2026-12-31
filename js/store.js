@@ -19,7 +19,7 @@ export const fmtDate = (k, o = { month: 'short', day: 'numeric' }) => dateOf(k).
 export const clock = m => new Date(2000, 0, 1, 0, Math.round(m)).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
 
 const blank = () => ({
-  v: 1, settings: { sleepGoal: 7.5, studyGoal: 4, method: 'NorthAmerica', madhab: 'Shafi', lat: null, lon: null, theme: '', proteinGoal: 100, waterGoal: 2000, waterUnit: 'ml', workoutGoal: 30, prayerPoints: true, currency: '$' },
+  v: 1, settings: { sleepGoal: 7.5, studyGoal: 4, method: 'NorthAmerica', madhab: 'Shafi', lat: null, lon: null, theme: '', proteinGoal: 100, waterGoal: 2000, waterIn: 'oz', workoutGoal: 30, prayerPoints: true, currency: '$' },
   stack: [], days: {}, habits: [], weekly: [], todos: [], goals: [], topics: [], avoid: [], rewards: [], weeks: {}, lastBackup: null,
 });
 
@@ -44,7 +44,7 @@ function clean(o) {
   const b = blank(), str = (x, n = 200) => typeof x === 'string' ? x.slice(0, n) : '', num = x => x === '' || x == null || !Number.isFinite(+x) ? null : +x;
   const time = x => mins(x) == null ? '' : x, isDate = x => /^\d{4}-\d\d-\d\d$/.test(x);
   const s = o.settings || {};
-  b.settings = { sleepGoal: num(s.sleepGoal) || 7.5, studyGoal: num(s.studyGoal) || 4, method: str(s.method, 40) || 'NorthAmerica', madhab: s.madhab === 'Hanafi' ? 'Hanafi' : 'Shafi', lat: num(s.lat), lon: num(s.lon), theme: ['light', 'dark'].includes(s.theme) ? s.theme : '', proteinGoal: num(s.proteinGoal) || 100, waterGoal: num(s.waterGoal) || 2000, waterUnit: s.waterUnit === 'oz' ? 'oz' : 'ml', workoutGoal: num(s.workoutGoal) || 30, prayerPoints: s.prayerPoints !== false, currency: str(s.currency, 4).trim() || '$' };
+  b.settings = { sleepGoal: num(s.sleepGoal) || 7.5, studyGoal: num(s.studyGoal) || 4, method: str(s.method, 40) || 'NorthAmerica', madhab: s.madhab === 'Hanafi' ? 'Hanafi' : 'Shafi', lat: num(s.lat), lon: num(s.lon), theme: ['light', 'dark'].includes(s.theme) ? s.theme : '', proteinGoal: num(s.proteinGoal) || 100, waterGoal: num(s.waterGoal) || 2000, waterIn: s.waterIn === 'ml' ? 'ml' : 'oz', workoutGoal: num(s.workoutGoal) || 30, prayerPoints: s.prayerPoints !== false, currency: str(s.currency, 4).trim() || '$' };
   const arr = x => Array.isArray(x) ? x : [];
   b.stack = arr(o.stack).map(x => ({ id: str(x.id, 80), name: str(x.name), parent: str(x.parent, 80), kind: x.kind === 'd' ? 'd' : 's', dose: num(x.dose), unit: str(x.unit, 12), time: time(x.time) })).filter(x => /^[\w-]+$/.test(x.id));
   b.habits = arr(o.habits).filter(x => /^[\w-]+$/.test(x.id)).map(x => ({ id: x.id, name: str(x.name, 80) }));
@@ -59,7 +59,7 @@ function clean(o) {
   for (const [k, d] of Object.entries(o.days)) {
     if (!isDate(k) || !d) continue;
     b.days[k] = {
-      bed: time(d.bed), wake: time(d.wake), quality: num(d.quality), energy: num(d.energy), focus: num(d.focus), mood: num(d.mood), rt: num(d.rt), quran: num(d.quran), caffeine: num(d.caffeine), lastCaf: time(d.lastCaf), fasting: !!d.fasting, note: str(d.note, 20000), win: str(d.win, 2000), hard: str(d.hard, 2000), fear: str(d.fear, 2000), aim: str(d.aim, 2000), next: str(d.next, 2000), protein: num(d.protein), water: num(d.water), steps: num(d.steps), rest: !!d.rest, score: num(d.score),
+      bed: time(d.bed), wake: time(d.wake), quality: num(d.quality), energy: num(d.energy), focus: num(d.focus), mood: num(d.mood), rt: num(d.rt), quran: num(d.quran), caffeine: num(d.caffeine), lastCaf: time(d.lastCaf), fasting: !!d.fasting, note: str(d.note, 20000), win: str(d.win, 2000), hard: str(d.hard, 2000), fear: str(d.fear, 2000), aim: str(d.aim, 2000), next: str(d.next, 2000), protein: num(d.protein), water: num(d.water), steps: num(d.steps), sauna: num(d.sauna), rest: !!d.rest, score: num(d.score),
       workouts: arr(d.workouts).map(x => ({ type: str(x.type, 40), min: num(x.min) || 0, effort: num(x.effort) })), habits: arr(d.habits).filter(x => typeof x === 'string'),
       weekly: arr(d.weekly).filter(x => typeof x === 'string'),
       spent: arr(d.spent).filter(x => num(x.amount) > 0).map(x => ({ amount: num(x.amount), what: str(x.what, 80) })),
@@ -78,7 +78,8 @@ export const emptyDay = () => ({ prayers: {}, study: [], doses: [], workouts: []
 export const day = k => db.days[k] || emptyDay();
 export function edit(k, fn) { const d = db.days[k] ||= emptyDay(); fn(d); d.score = hooks.score?.(d, k) ?? null; return save(); }
 export const hooks = {};
-export const vol = ml => db.settings.waterUnit === 'oz' ? Math.round(ml / 29.5735) : Math.round(ml);
+// Amounts are stored in ml. The setting used to be waterUnit, with ml as the default; the new name moves older logs to ounces.
+export const vol = ml => db.settings.waterIn === 'oz' ? Math.round(ml / 29.5735) : Math.round(ml);
 
 // To-do list. A task keeps its percentage for each day it was worked on, so anything under 100 simply
 // turns up again the next day where it was left, and past days still show how far it had got by then.
@@ -136,6 +137,7 @@ function makeSample() {
     const w = 11 * Math.sin(i), go = [1, 3, 5, 6].includes(dateOf(k).getDay()); d.protein = Math.round(96 + n() * 22 + i * .15); d.water = Math.round((1900 + n() * 480 - late * 6) / 50) * 50; d.steps = Math.round(7600 + n() * 2300 + w * 40); d.rest = !go && r() < .5; if (go && r() < .88) d.workouts.push({ type: ['Strength', 'Running', 'Strength', 'Sports'][i % 4], min: 30 + Math.round(r() * 6) * 5, effort: cl(3.3 + n()) }); b.habits.forEach(x => { if (r() < .7) d.habits.push(x.id); }); if (r() < .75) d.win = 'Sample win: finished my reading before lunch.';
     // Set without r(), so the rest of the sample stays the same.
     if (i % 3 === 0) d.weekly.push('w-1'); if (i % 7 === 5) d.weekly.push('w-2');
+    if (i % 4 === 3) d.sauna = 15 + (i % 3) * 5;
     d.avoid = { 'a-1': i % 9 === 4 ? 'no' : 'yes', 'a-2': i % 13 === 5 ? 'no' : 'yes' }; if (i % 3 !== 1) d.spent.push({ amount: 6 + (i * 7) % 11 + .5, what: 'Lunch' }); if (i % 7 === 2) d.spent.push({ amount: 38 + (i * 5) % 23, what: 'Groceries' }); if (i === 59) d.spent = [{ amount: 4.75, what: 'Coffee' }, { amount: 12.5, what: 'Lunch' }];
     if (i > 49 && i < 59) { d.win ||= 'Sample win: kept my morning walk.'; d.hard = ['Lost an hour to my phone after lunch.', 'Too tired to focus in the evening.', 'Skipped the gym because of rain.'][i % 3]; d.next = ['Leave the phone in another room.', 'Be in bed by 11.', 'Do the hardest task first.'][i % 3]; d.fear = ['Falling behind on my reading.', 'Speaking up in the meeting.', 'Not hearing back about the lab.'][i % 3]; d.aim = ['Finish the lab application.', 'Three runs this week.', 'Call home more often.'][i % 3]; }
     b.days[k] = d; prev = hrs;

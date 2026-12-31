@@ -16,7 +16,7 @@ export function goals(d, k) {
     st.prayerPoints && pr.length ? ['prayer', 'prayer', 'Prayers', 20, pr.reduce((a, s) => a + ({ ontime: 1, jamaah: 1, late: .5, qada: .5 }[s] || 0), 0) / pr.length, `${pr.filter(s => s && s !== 'missed').length} of ${pr.length}`] : null,
     S.db.stack.length ? ['dose', 'dose', 'Supplements', 5, taken / S.db.stack.length, `${taken} of ${S.db.stack.length}`] : null,
     ['protein', 'body', 'Protein', 10, cap((d.protein || 0) / st.proteinGoal), `${Math.round(d.protein || 0)} of ${st.proteinGoal} g`],
-    ['water', 'body', 'Water', 10, cap((d.water || 0) / st.waterGoal), `${S.vol(d.water || 0)} of ${S.vol(st.waterGoal)} ${st.waterUnit}`],
+    ['water', 'body', 'Water', 10, cap((d.water || 0) / st.waterGoal), `${S.vol(d.water || 0)} of ${S.vol(st.waterGoal)} ${st.waterIn}`],
     ['workout', 'body', 'Workout', 10, d.rest ? 1 : cap(mv / st.workoutGoal), d.rest ? 'Rest day' : `${mv} of ${st.workoutGoal} min`],
     S.db.habits.length ? ['habits', 'mind', 'Your habits', 5, hab / S.db.habits.length, `${hab} of ${S.db.habits.length}`] : null,
     S.db.avoid.length ? ['avoid', 'mind', 'Avoid list', 5, clear / S.db.avoid.length, `${clear} of ${S.db.avoid.length} avoided`] : null,
