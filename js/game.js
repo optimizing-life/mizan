@@ -1,13 +1,14 @@
 // Points, levels, streaks and badges. Everything is worked out from the log itself.
 import * as S from './store.js';
 import { studied } from './habits.js';
+import * as L from './links.js';
 const cap = x => Math.max(0, Math.min(1, x));
 export const GROUPS = { sleep: ['Sleep', 'var(--sleep)'], study: ['Study', 'var(--study)'], prayer: ['Prayer', 'var(--prayer)'], dose: ['Supplements', 'var(--dose)'], body: ['Body', 'var(--body)'], mind: ['Mind and journal', 'var(--mind)'] };
 
 // Each goal: share is 0 to 1. It stops at 1, so doing more than the goal never earns more.
 // The to-do list needs to know which day it is, so it only counts when k is given. The weekly challenge leaves it out.
-export function goals(d, k) {
-  const st = S.db.settings, hrs = S.sleepHours(d), pr = S.PRAYERS.map(p => d.prayers[p]).filter(x => x !== 'excused'), plan = S.db.stack.filter(s => S.due(s, k)), taken = plan.filter(s => d.doses.some(x => x.id === s.id)).length, mv = (d.workouts || []).reduce((a, w) => a + w.min, 0), own = S.db.habits.filter(x => !studied(x)), lab = S.db.habits.filter(studied), did = l => l.filter(x => d.habits?.includes(x.id)).length, felt = ['focus', 'energy', 'mood'].filter(k => d[k]).length;
+export function goals(d, k, on = k) { // on: the day itself, for habits read from the log
+  const st = S.db.settings, hrs = S.sleepHours(d), pr = S.PRAYERS.map(p => d.prayers[p]).filter(x => x !== 'excused'), plan = S.db.stack.filter(s => S.due(s, k)), taken = plan.filter(s => d.doses.some(x => x.id === s.id)).length, mv = (d.workouts || []).reduce((a, w) => a + w.min, 0), own = S.db.habits.filter(x => !studied(x)), lab = S.db.habits.filter(studied), did = l => l.filter(x => L.did(x, on, d)).length, felt = ['focus', 'energy', 'mood'].filter(k => d[k]).length;
   // Only progress made that day earns points, so a carried-over task can't pay twice.
   const todo = k ? S.todosOn(k).map(t => { const was = S.pctAt(t, S.shift(k, -1)); return [cap((S.pctAt(t, k) - was) / (100 - was)), S.pctAt(t, k) >= 100]; }) : [], clear = S.db.avoid.filter(x => d.avoid[x.id] === 'yes').length;
   const out = [
@@ -50,8 +51,8 @@ export const monday = k => S.shift(k, -((S.dateOf(k).getDay() + 6) % 7));
 // The weekly challenge is whichever goal was weakest over the 7 days before the week began.
 export function challenge() {
   const m = monday(S.today()); let w = S.db.weeks[m];
-  if (!w) { const prev = S.range(S.shift(m, -1), 7).filter(k => S.db.days[k]), sum = {}; prev.forEach(k => goals(S.day(k)).forEach(g => { (sum[g.id] ||= []).push(g.share); })); const ids = Object.entries(sum).filter(([, v]) => v.length >= 3).sort((a, b) => S.mean(a[1]) - S.mean(b[1])); w = S.db.weeks[m] = { id: ids[0]?.[0] || 'journal', won: false }; }
-  const days = S.range(S.shift(m, 6), 7).filter(k => k <= S.today()), of = k => goals(S.day(k)).find(g => g.id === w.id), hits = days.filter(k => S.db.days[k] && of(k)?.done).length, g = of(S.today());
+  if (!w) { const prev = S.range(S.shift(m, -1), 7).filter(k => S.db.days[k]), sum = {}; prev.forEach(k => goals(S.day(k), null, k).forEach(g => { (sum[g.id] ||= []).push(g.share); })); const ids = Object.entries(sum).filter(([, v]) => v.length >= 3).sort((a, b) => S.mean(a[1]) - S.mean(b[1])); w = S.db.weeks[m] = { id: ids[0]?.[0] || 'journal', won: false }; }
+  const days = S.range(S.shift(m, 6), 7).filter(k => k <= S.today()), of = k => goals(S.day(k), null, k).find(g => g.id === w.id), hits = days.filter(k => S.db.days[k] && of(k)?.done).length, g = of(S.today());
   if (!g) { w.id = 'journal'; return challenge(); } // that goal was switched off mid-week
   if (hits >= 4) w.won = true; return { name: g.name, id: w.id, hits, target: 4, won: w.won, left: 7 - days.length };
 }

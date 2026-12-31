@@ -11,7 +11,7 @@ const time=async(l,v)=>{await p.getByLabel(l,{exact:true}).fill(v);await p.getBy
 await time('In bed','23:30');await time('Woke up','06:30');await p.click('.scale:has-text("Focus") button:has-text("4")');await p.locator('.prayers select').first().selectOption('jamaah');await p.click('[aria-label="Yes: School studying"]');await p.click('text=Add session');await p.getByLabel('Subject').fill('Biology');await p.getByLabel('Subject').blur();
 await p.getByLabel('Everything else',{exact:true}).fill('=HYPERLINK("x")<img src=x onerror=alert(1)>');await p.getByLabel('Everything else',{exact:true}).blur();
 await p.reload();await p.waitForTimeout(300);let d=Object.values((await db()).days)[0];ok('log persists',d.bed==='23:30'&&d.focus===4&&d.prayers.fajr==='jamaah'&&d.study.length===1&&d.study[0].subject==='Biology');
-await go('records');ok('slept 7.00 across midnight',(await p.textContent('table')).includes('7.00'));ok('journal html stays text',await p.locator('table img').count()===0);
+await go('records');ok('slept 7.00 across midnight',(await p.locator('.day summary').first().click(),await p.waitForTimeout(100),/Slept7 h/.test(await p.textContent('.dayrec'))));ok('journal html stays text',await p.locator('.day img').count()===0);
 const [dl]=await Promise.all([p.waitForEvent('download'),p.click('text=Download spreadsheet')]);ok('csv formula neutralised',fs.readFileSync(await dl.path(),'utf8').includes(`"'=HYPER`));
 }else{await go('supplements');await p.waitForSelector('input[type=search]');
 const add=async(q,n)=>{await p.fill('input[type=search]',q);await p.getByRole('button',{name:`Add ${n} to stack`,exact:true}).click();await p.waitForTimeout(80)};

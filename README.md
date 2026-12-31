@@ -74,7 +74,7 @@ Bigger goals sit on today's page with a percentage and an optional target date. 
 
 ## Wants and needs
 
-Two lists on today's page, each item with an optional price. Ticking one moves it to Got. It is not added to Money spent.
+Two lists on today's page, each item with an optional price. Ticking one moves it to Got and adds its price to that day's Money spent. Putting it back takes the price off again.
 
 ## Productivity
 
@@ -86,19 +86,19 @@ Each has a target number of days, counted Monday to Sunday. They earn no points.
 
 ## Studied habits
 
-The Habits tab lists the lifestyle habits in `js/habits.js`, grouped by sleep, focus, body, mood and long-term health, with search. Each has steps, what the research found, how strong it is and a link to the study. Track adds it to the Body section of the log, where you mark it Yes or No. Habits you write yourself stay under Plan. Stop keeps the days already marked.
+The Habits tab lists the lifestyle habits in `js/habits.js`, grouped by sleep, focus, body, mood and long-term health, with search. Each has steps, what the research found, how strong it is and a link to the study. Track adds it to the Body section of the log, where you mark it Yes or No. Habits that match something else in the log, such as steps, water, sleep or workouts, tick themselves (`js/links.js`). That is worked out each time and not stored. Close repeats are merged, and anyone already tracking one keeps it. Habits you write yourself stay under Plan. Stop keeps the days already marked.
 
 ## Study topics
 
-Three lists on today's page: need to review, struggling with, doing well in. A topic stays put until you move or remove it.
+Three lists on today's page: need to review, struggling with, doing well in. A topic stays put until you move or remove it. To-do puts a review of it on today's list.
 
 ## Journal
 
-Six prompts. Each box has buttons for a bulleted or numbered list, and Enter carries the list on. The last entry shows beside the new one, and older ones are a button away.
+Six prompts. Each box has buttons for a bulleted or numbered list, and Enter carries the list on. The last entry shows beside the new one, and older ones are a button away. What you'll do differently can be sent to tomorrow's to-do list, one task per line.
 
 ## Daily report
 
-The first tab, and the page that opens when you visit. Each report covers the day before plus last night's sleep, sorted into mood, body and chemistry. `js/report.js` works it out from the log every time, so past reports can be reread and follow any corrections. Each finding links to its study and says whether it was tested in people, is only a link, or was seen in mice. "Go deeper" adds what the study measured and its limits, from `js/deep.js`. The report also compares yesterday with the two weeks before, sets the best and hardest rated days of the week side by side, and offers up to three things to try.
+The first tab, and the page that opens when you visit. Each report covers the day before plus last night's sleep, sorted into mood, body and chemistry. `js/report.js` works it out from the log every time, so past reports can be reread and follow any corrections. Each finding links to its study and says whether it was tested in people, is only a link, or was seen in mice. "Go deeper" adds what the study measured and its limits, from `js/deep.js`. The report also compares yesterday with the two weeks before, sets the best and hardest rated days of the week side by side, and offers up to three things to try. It opens with the three strongest points, and the rest is folded.
 
 `js/combos.js` covers the supplements and peptides taken: how they fit with that day's training, sleep, study and caffeine, how they mix with each other, and the best times to take today's.
 

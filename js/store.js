@@ -71,7 +71,7 @@ function clean(o) {
   b.todos = arr(o.todos).filter(x => isDate(x.from) && str(x.text).trim()).map(x => ({ text: str(x.text), from: x.from, gone: isDate(x.gone) ? x.gone : '', due: isDate(x.due) ? x.due : '', at: time(x.at), area: Object.hasOwn(AREAS, x.area) ? x.area : '', off: isDate(x.off) ? x.off : '', p: Object.fromEntries(Object.entries(x.p || {}).filter(([k, v]) => isDate(k) && num(v) != null).map(([k, v]) => [k, Math.max(0, Math.min(100, num(v)))])) }));
   b.goals = arr(o.goals).filter(x => str(x.text).trim()).map(x => ({ text: str(x.text), by: isDate(x.by) ? x.by : '', at: time(x.at), pct: Math.max(0, Math.min(100, num(x.pct) || 0)), done: isDate(x.done) ? x.done : '' }));
   b.queue = arr(o.queue).filter(x => str(x.text).trim()).map(x => ({ text: str(x.text), kind: kindOf(x.kind) }));
-  b.wishes = arr(o.wishes).filter(x => str(x.text).trim() && Object.hasOwn(WISHES, x.kind)).map(x => ({ text: str(x.text, 120), kind: x.kind, cost: num(x.cost) > 0 ? num(x.cost) : null, got: /^\d{4}-\d\d-\d\d$/.test(x.got) ? x.got : '' }));
+  b.wishes = arr(o.wishes).filter(x => str(x.text).trim() && Object.hasOwn(WISHES, x.kind)).map(x => ({ text: str(x.text, 120), kind: x.kind, cost: num(x.cost) > 0 ? num(x.cost) : null, got: /^\d{4}-\d\d-\d\d$/.test(x.got) ? x.got : '', ...(x.paid ? { paid: true } : {}) }));
   b.topics = arr(o.topics).filter(x => str(x.text).trim() && Object.hasOwn(TOPICS, x.state)).map(x => ({ text: str(x.text, 120), state: x.state }));
   b.rewards = arr(o.rewards).filter(x => num(x.level) > 0).map(x => ({ level: num(x.level), text: str(x.text), claimed: !!x.claimed }));
   for (const [k, w] of Object.entries(o.weeks || {})) if (isDate(k) && w) b.weeks[k] = { id: str(w.id, 20), won: !!w.won };

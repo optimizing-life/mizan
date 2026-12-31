@@ -1,7 +1,9 @@
 // Studied lifestyle habits the Habits tab offers. One source each; the wording stays within what that source reports.
 export const GOALS = { sleep: 'Sleep', mind: 'Focus and memory', body: 'Body and performance', mood: 'Mood and stress', health: 'Long-term health' };
 // id, goals (the first is where it is listed), name, times a week (7 is daily), how to do it, what was found, strength, study kind, PubMed id, year
-export const LIB = [
+// Close repeats of another habit. They no longer show in the list, their study moves to the one kept, and anyone tracking one keeps it.
+const INTO = { iron: 'lift', earlier: 'hours', rested: 'hours', quietmind: 'calm' };
+export const ALL = [
   ['wake', ['sleep', 'health'], 'Keep the same sleep and wake times', 7, 'Stay within about 30 minutes of them, weekends included.', 'In about 61,000 adults, those with regular sleep had a 20 to 48% lower risk of early death. Regularity predicted it better than sleep length.', 'some', 'link', '37738616', 2024],
   ['caf', ['sleep'], 'Stop caffeine 9 hours before bed', 7, 'For an 11 PM bedtime, finish your last coffee by 2 PM.', 'Across 24 studies, caffeine cut sleep by 45 minutes on average. A strong pre-workout drink needs about 13 hours.', 'good', 'test', '36870101', 2023],
   ['bath', ['sleep'], 'Take a warm shower before bed', 7, 'Go 1 to 2 hours before bed, for at least 10 minutes.', 'Pooled studies found that people fell asleep faster and rated their sleep better.', 'some', 'test', '31102877', 2019],
@@ -13,16 +15,16 @@ export const LIB = [
   ['away', ['mind'], 'Study with your phone in another room', 7, 'Bring it back when the session ends.', 'Pooled studies found that using a phone, or just having it nearby, hurt performance. Results varied by task.', 'some', 'test', '37754029', 2023],
   ['nap', ['mind', 'body'], 'Take a short early-afternoon nap', 3, 'Set an alarm and give yourself time to wake up fully.', 'In 11 lab studies, a nap improved alertness for about two hours.', 'some', 'test', '34639511', 2021],
   ['cardio', ['body', 'mind'], 'Do 20 minutes or more of cardio', 3, 'Walk fast, cycle or swim. Easy effort counts.', 'Across 2,724 trials, exercise of all kinds improved thinking and memory, even at light effort.', 'good', 'test', '40049759', 2025],
-  ['lift', ['body', 'health'], 'Do strength training', 2, 'Aim for 30 to 60 minutes a week in total.', 'People who did this had a 10 to 17% lower risk of early death, heart disease and diabetes.', 'some', 'link', '35228201', 2022],
+  ['lift', ['body', 'health', 'mood'], 'Do strength training', 2, 'Aim for 30 to 60 minutes a week in total.', 'People who did this had a 10 to 17% lower risk of early death, heart disease and diabetes.', 'some', 'link', '35228201', 2022],
   ['sit', ['body', 'health'], 'Break up long sitting', 7, 'Get up and walk for a few minutes every half hour or so.', 'In one-day trials, short walks lowered blood sugar and insulin after meals more than standing did.', 'some', 'test', '35147898', 2022],
   ['meal', ['body', 'health'], 'Walk after a meal', 7, 'Start soon after you finish. Waiting longer helped less.', 'Pooled trials found a smaller rise in blood sugar than after resting, or after exercising before the meal.', 'some', 'test', '36715875', 2023],
-  ['calm', ['mood', 'mind'], 'Practice mindfulness', 7, 'Start with 10 minutes. Follow your breath and return when your mind wanders.', 'Across 111 trials, mindfulness training gave small to moderate gains in attention and working memory.', 'good', 'test', '37578065', 2024],
+  ['calm', ['mood', 'mind', 'sleep'], 'Practice mindfulness', 7, 'Start with 10 minutes. Follow your breath and return when your mind wanders.', 'Across 111 trials, mindfulness training gave small to moderate gains in attention and working memory.', 'good', 'test', '37578065', 2024],
   ['breath', ['mood'], 'Do 5 minutes of slow breathing', 7, 'Breathe out a little longer than you breathe in.', 'Pooled trials of breathing exercises found less stress, anxiety and low mood. The authors want better studies.', 'some', 'test', '36624160', 2023],
   ['nature', ['mood', 'health'], 'Spend time in nature', 2, 'Aim for two hours a week. One long visit or several short ones both count.', 'People who reached 120 minutes a week were more likely to report good health and high well-being.', 'early', 'link', '31197192', 2019],
   ['people', ['mood', 'health'], 'See friends or family', 2, 'Plan it ahead, in person if you can.', 'Across 148 studies, people with strong relationships had 50% higher odds of survival over the years studied.', 'some', 'link', '20668659', 2010],
   ['steps', ['health', 'body'], 'Walk 7,000 steps', 7, 'If you are far below that, add 1,000 at a time.', 'Compared with walking little, about 7,000 steps a day went with better health and a longer life.', 'some', 'link', '40713949', 2025],
   ['fibre', ['health'], 'Eat 25 to 29 g of fiber', 7, 'Add beans, oats, fruit or vegetables to each meal.', 'Risk of disease was lowest around this amount, and trials found lower weight, blood pressure and cholesterol.', 'good', 'test', '30638909', 2019],
-  ['hours', ['sleep', 'health'], 'Sleep about 7 hours', 7, 'Count back from your wake time to set a bedtime.', 'Risk of early death and heart disease rose with both shorter and longer sleep.', 'some', 'link', '28889101', 2017],
+  ['hours', ['sleep', 'health', 'mind'], 'Sleep about 7 hours', 7, 'Count back from your wake time to set a bedtime. If you sleep under 6.5 hours, move it 15 to 30 minutes earlier at a time.', 'Risk of early death and heart disease rose with both shorter and longer sleep.', 'some', 'link', '28889101', 2017],
   ['earlier', ['sleep', 'health'], 'Go to bed earlier if you sleep under 6.5 hours', 7, 'Move bedtime earlier by 15 to 30 minutes until you wake rested.', 'In 80 overweight short sleepers, one coaching session aimed at 8.5 hours in bed led them to eat less.', 'some', 'test', '35129580', 2022],
   ['dark', ['sleep', 'health'], 'Sleep in a dark room', 7, 'Cover or switch off lights, and close the curtains.', 'After one night with a light on, heart rate was higher overnight and insulin worked less well in the morning.', 'early', 'test', '35286195', 2022],
   ['mask', ['sleep', 'mind'], 'Wear an eye mask if light gets in', 7, 'Pick a soft one that does not press on your eyes.', 'In two small experiments, young adults learned better and felt more alert the next day.', 'early', 'test', '36521010', 2023],
@@ -34,7 +36,7 @@ export const LIB = [
   ['stim', ['sleep'], 'Go to bed only when you feel sleepy', 7, 'If you can’t sleep, get up, do something quiet, and go back when sleepy.', 'This is part of the most effective insomnia programs. They were tested as a whole, not this step alone.', 'some', 'test', '38231522', 2024],
   ['wind', ['sleep'], 'Finish hard workouts an hour before bed', 7, 'Easy evening exercise is fine.', 'Evening exercise did not harm sleep overall, but hard exercise ending within an hour of bed might.', 'some', 'test', '30374942', 2019],
   ['active', ['sleep', 'body'], 'Exercise regularly to sleep better', 3, 'Any type you will keep up for two months or more.', 'Pooled trials found better self-rated sleep, less insomnia and less daytime sleepiness.', 'good', 'test', '34163383', 2021],
-  ['quietmind', ['sleep', 'mood'], 'Do a mindfulness exercise for sleep', 7, 'Try 10 minutes of breath or body awareness in the evening.', 'It improved sleep compared with general support, but not compared with proven sleep treatments.', 'some', 'test', '30575050', 2019],
+  ['quietmind', ['sleep', 'mood'], 'Do a mindfulness exercise for sleep', 7, 'Try 10 minutes of breath or body awareness in the evening.', 'Mindfulness improved sleep compared with general support, but not compared with proven sleep treatments.', 'some', 'test', '30575050', 2019],
   ['weight', ['sleep'], 'Sleep under a weighted blanket', 7, 'Skip it if you have breathing trouble or can’t lift it off easily.', 'Over 4 weeks it eased insomnia more than a light blanket did, in people with a mental health condition.', 'early', 'test', '32536366', 2020],
   ['scent', ['sleep'], 'Use lavender scent at bedtime', 7, 'Keep oils off your skin and away from pets.', 'Pooled studies in older adults found better sleep. Scents are hard to hide, so belief may play a part.', 'early', 'test', '39654196', 2024],
   ['mix', ['mind'], 'Mix problem types when you practice', 3, 'Shuffle topics instead of doing one kind in a block.', 'Across 59 studies, mixing helped people learn. It worked best for visual material and less for reading.', 'good', 'test', '31556629', 2019],
@@ -104,7 +106,7 @@ export const LIB = [
   ['muscle', ['mood', 'sleep'], 'Tense and relax each muscle', 3, 'Work from your feet to your face, 5 seconds tight, then let go.', 'A review of 46 studies found that it eased stress, anxiety and low mood.', 'some', 'test', '38322293', 2024],
   ['paced', ['mood'], 'Breathe with a heart-rate app', 3, 'Follow a slow pace while the app shows your heart rhythm.', 'Pooled studies of this training found much less stress and anxiety. Many were small.', 'some', 'test', '28478782', 2017],
   ['yoga', ['mood', 'body'], 'Do yoga', 2, 'Beginner classes are fine.', 'It eased anxiety and low mood a little in the short term.', 'some', 'test', '29697885', 2018],
-  ['iron', ['mood', 'body'], 'Lift weights for your mood', 2, 'Any strength routine you like.', 'In 33 trials, it eased signs of depression, whether or not people got much stronger.', 'good', 'test', '29800984', 2018],
+  ['iron', ['mood', 'body'], 'Lift weights for your mood', 2, 'Any strength routine you like.', 'In 33 trials, strength training eased signs of depression, whether or not people got much stronger.', 'good', 'test', '29800984', 2018],
   ['detox', ['mood', 'mind'], 'Take a day off social media', 1, 'Delete the apps for the day, or log out.', 'In one trial, a full week off improved well-being, low mood and anxiety. A single day was not tested.', 'some', 'test', '35512731', 2022],
   ['med', ['health', 'mind'], 'Eat Mediterranean-style', 7, 'Build meals on vegetables, beans, fish, nuts and olive oil.', 'In 7,447 people at high risk, it led to fewer heart attacks, strokes and heart deaths than a lower-fat diet.', 'good', 'test', '29897866', 2018],
   ['dash', ['health'], 'Eat to lower blood pressure', 7, 'Choose fruit, vegetables, whole grains and low-fat dairy, with less salt. This is the DASH diet.', 'In 30 trials it lowered blood pressure, even in people without high blood pressure.', 'good', 'test', '32330233', 2020],
@@ -140,6 +142,8 @@ export const LIB = [
   ['filter', ['health'], 'Run an air purifier', 7, 'Use a HEPA filter sized for the room.', 'It lowered blood pressure by about 2 points in pooled trials.', 'some', 'test', '37421892', 2023],
   ['outside', ['health'], 'Get children outdoors', 7, 'Work play into the day, with sun protection.', 'In trials, more time outdoors nearly halved new cases of nearsightedness.', 'good', 'test', '28251836', 2017],
 ].map(([id, goals, name, times, how, found, strength, kind, src, year]) => ({ id, goals, name, times, how, found, strength, kind, src, year }));
+for (const x of ALL) x.more = ALL.filter(y => INTO[y.id] === x.id);
+export const LIB = ALL.filter(x => !INTO[x.id]);
 export const idOf = x => `${x.times === 7 ? 'h' : 'w'}-lib-${x.id}`, listOf = x => x.times === 7 ? 'habits' : 'weekly';
 // Tracked habits from this list show in the log's Body section, apart from the ones you wrote yourself.
-export const studied = x => /^[hw]-lib-/.test(x.id), infoOf = x => LIB.find(y => idOf(y) === x.id);
+export const studied = x => /^[hw]-lib-/.test(x.id), infoOf = x => ALL.find(y => idOf(y) === x.id);
