@@ -17,8 +17,8 @@ export const fmtDate = (k, o = { month: 'short', day: 'numeric' }) => dateOf(k).
 export const clock = m => new Date(2000, 0, 1, 0, Math.round(m)).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
 
 const blank = () => ({
-  v: 1, settings: { sleepGoal: 7.5, studyGoal: 4, method: 'NorthAmerica', madhab: 'Shafi', lat: null, lon: null, theme: '', proteinGoal: 100, waterGoal: 2000, waterUnit: 'ml', workoutGoal: 30, prayerPoints: true },
-  stack: [], days: {}, habits: [], rewards: [], weeks: {}, lastBackup: null,
+  v: 1, settings: { sleepGoal: 7.5, studyGoal: 4, method: 'NorthAmerica', madhab: 'Shafi', lat: null, lon: null, theme: '', proteinGoal: 100, waterGoal: 2000, waterUnit: 'ml', workoutGoal: 30, prayerPoints: true, currency: '$' },
+  stack: [], days: {}, habits: [], todos: [], avoid: [], rewards: [], weeks: {}, lastBackup: null,
 });
 
 export let db, sample = false;
@@ -42,18 +42,22 @@ function clean(o) {
   const b = blank(), str = (x, n = 200) => typeof x === 'string' ? x.slice(0, n) : '', num = x => x === '' || x == null || !Number.isFinite(+x) ? null : +x;
   const time = x => mins(x) == null ? '' : x, isDate = x => /^\d{4}-\d\d-\d\d$/.test(x);
   const s = o.settings || {};
-  b.settings = { sleepGoal: num(s.sleepGoal) || 7.5, studyGoal: num(s.studyGoal) || 4, method: str(s.method, 40) || 'NorthAmerica', madhab: s.madhab === 'Hanafi' ? 'Hanafi' : 'Shafi', lat: num(s.lat), lon: num(s.lon), theme: ['light', 'dark'].includes(s.theme) ? s.theme : '', proteinGoal: num(s.proteinGoal) || 100, waterGoal: num(s.waterGoal) || 2000, waterUnit: s.waterUnit === 'oz' ? 'oz' : 'ml', workoutGoal: num(s.workoutGoal) || 30, prayerPoints: s.prayerPoints !== false };
+  b.settings = { sleepGoal: num(s.sleepGoal) || 7.5, studyGoal: num(s.studyGoal) || 4, method: str(s.method, 40) || 'NorthAmerica', madhab: s.madhab === 'Hanafi' ? 'Hanafi' : 'Shafi', lat: num(s.lat), lon: num(s.lon), theme: ['light', 'dark'].includes(s.theme) ? s.theme : '', proteinGoal: num(s.proteinGoal) || 100, waterGoal: num(s.waterGoal) || 2000, waterUnit: s.waterUnit === 'oz' ? 'oz' : 'ml', workoutGoal: num(s.workoutGoal) || 30, prayerPoints: s.prayerPoints !== false, currency: str(s.currency, 4).trim() || '$' };
   const arr = x => Array.isArray(x) ? x : [];
   b.stack = arr(o.stack).map(x => ({ id: str(x.id, 80), name: str(x.name), parent: str(x.parent, 80), kind: x.kind === 'd' ? 'd' : 's', dose: num(x.dose), unit: str(x.unit, 12), time: time(x.time) })).filter(x => /^[\w-]+$/.test(x.id));
   b.habits = arr(o.habits).filter(x => /^[\w-]+$/.test(x.id)).map(x => ({ id: x.id, name: str(x.name, 80) }));
+  b.avoid = arr(o.avoid).filter(x => /^[\w-]+$/.test(x.id)).map(x => ({ id: x.id, name: str(x.name, 80) }));
+  b.todos = arr(o.todos).filter(x => isDate(x.from) && str(x.text).trim()).map(x => ({ text: str(x.text), from: x.from, gone: isDate(x.gone) ? x.gone : '', p: Object.fromEntries(Object.entries(x.p || {}).filter(([k, v]) => isDate(k) && num(v) != null).map(([k, v]) => [k, Math.max(0, Math.min(100, num(v)))])) }));
   b.rewards = arr(o.rewards).filter(x => num(x.level) > 0).map(x => ({ level: num(x.level), text: str(x.text), claimed: !!x.claimed }));
   for (const [k, w] of Object.entries(o.weeks || {})) if (isDate(k) && w) b.weeks[k] = { id: str(w.id, 20), won: !!w.won };
   for (const x of ['exams', 'sets']) if (arr(o[x]).length) b[x] = o[x]; // no longer shown, but kept so an older log loses nothing
   for (const [k, d] of Object.entries(o.days)) {
     if (!isDate(k) || !d) continue;
     b.days[k] = {
-      bed: time(d.bed), wake: time(d.wake), awake: num(d.awake), quality: num(d.quality), energy: num(d.energy), focus: num(d.focus), mood: num(d.mood), rt: num(d.rt), quran: num(d.quran), caffeine: num(d.caffeine), lastCaf: time(d.lastCaf), fasting: !!d.fasting, note: str(d.note, 20000), win: str(d.win, 2000), next: str(d.next, 2000), protein: num(d.protein), water: num(d.water), steps: num(d.steps), rest: !!d.rest, score: num(d.score),
+      bed: time(d.bed), wake: time(d.wake), quality: num(d.quality), energy: num(d.energy), focus: num(d.focus), mood: num(d.mood), rt: num(d.rt), quran: num(d.quran), caffeine: num(d.caffeine), lastCaf: time(d.lastCaf), fasting: !!d.fasting, note: str(d.note, 20000), win: str(d.win, 2000), hard: str(d.hard, 2000), next: str(d.next, 2000), protein: num(d.protein), water: num(d.water), steps: num(d.steps), rest: !!d.rest, score: num(d.score),
       workouts: arr(d.workouts).map(x => ({ type: str(x.type, 40), min: num(x.min) || 0, effort: num(x.effort) })), habits: arr(d.habits).filter(x => typeof x === 'string'),
+      spent: arr(d.spent).filter(x => num(x.amount) > 0).map(x => ({ amount: num(x.amount), what: str(x.what, 80) })),
+      avoid: Object.fromEntries(Object.entries(d.avoid || {}).filter(([id, v]) => /^[\w-]+$/.test(id) && ['yes', 'no'].includes(v))),
       prayers: Object.fromEntries(PRAYERS.filter(p => STATUS[d.prayers?.[p]]).map(p => [p, d.prayers[p]])),
       study: arr(d.study).map(x => ({ start: time(x.start), min: num(x.min) || 0, subject: Object.hasOwn(OLD_SUBJECTS, x.subject) ? OLD_SUBJECTS[x.subject] : str(x.subject, 60) })),
       doses: arr(d.doses).filter(x => /^[\w-]+$/.test(x.id)).map(x => ({ id: x.id, name: str(x.name), dose: num(x.dose), unit: str(x.unit, 12), time: time(x.time) })),
@@ -63,16 +67,31 @@ function clean(o) {
   return b;
 }
 
-export const emptyDay = () => ({ prayers: {}, study: [], doses: [], workouts: [], habits: [] });
+export const wrote = d => !!(d.win || d.hard || d.next || d.note);
+export const emptyDay = () => ({ prayers: {}, study: [], doses: [], workouts: [], habits: [], spent: [], avoid: {} });
 export const day = k => db.days[k] || emptyDay();
-export function edit(k, fn) { const d = db.days[k] ||= emptyDay(); fn(d); d.score = hooks.score?.(d) ?? null; return save(); }
+export function edit(k, fn) { const d = db.days[k] ||= emptyDay(); fn(d); d.score = hooks.score?.(d, k) ?? null; return save(); }
 export const hooks = {};
 export const vol = ml => db.settings.waterUnit === 'oz' ? Math.round(ml / 29.5735) : Math.round(ml);
+
+// To-do list. A task keeps its percentage for each day it was worked on, so anything under 100 simply
+// turns up again the next day where it was left, and past days still show how far it had got by then.
+export const pctAt = (t, k) => { let b = ''; for (const d in t.p) if (d <= k && d > b) b = d; return b ? t.p[b] : 0; };
+export const todosOn = k => db.todos.filter(t => t.from <= k && !(t.gone && k >= t.gone) && pctAt(t, shift(k, -1)) < 100);
+export const todoPct = k => { const v = todosOn(k); return v.length ? v.reduce((a, t) => a + pctAt(t, k), 0) / v.length : null; };
+export function setTodo(t, k, v) { t.p[k] = v; if (v >= 100) for (const d in t.p) if (d > k) delete t.p[d]; } // finished on a past day means finished since
+export function dropTodo(t, k) { if (t.from >= k) db.todos.splice(db.todos.indexOf(t), 1); else t.gone = k; } // earlier days keep it
+
+export const spent = d => d.spent.length ? d.spent.reduce((a, x) => a + x.amount, 0) : null;
+export const spentMonth = k => Object.entries(db.days).reduce((a, [q, d]) => a + (q <= k && q.slice(0, 7) === k.slice(0, 7) ? spent(d) || 0 : 0), 0);
+export const money = v => db.settings.currency + v.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+// Days in a row marked avoided, ending on day k. A day not marked yet doesn't break the run until it's over.
+export function clearRun(id, k) { let n = 0; if (!day(k).avoid[id]) k = shift(k, -1); while (day(k).avoid[id] === 'yes') { n++; k = shift(k, -1); } return n; }
 
 // Derived numbers. Null means "not logged", which is never treated as zero.
 export function sleepHours(d) {
   const b = mins(d.bed), w = mins(d.wake); if (b == null || w == null) return null;
-  const t = (w - b + 1440) % 1440 - (d.awake || 0); return t > 0 ? t / 60 : null;
+  const t = (w - b + 1440) % 1440; return t > 0 ? t / 60 : null;
 }
 export const bedMinute = d => { const b = mins(d.bed), w = mins(d.wake); return b == null ? null : (w == null ? b > 720 : b >= w) ? b - 1440 : b; }; // negative = before midnight
 export const studyHours = d => d.study.length ? d.study.reduce((a, s) => a + s.min, 0) / 60 : null;
@@ -93,17 +112,22 @@ function makeSample() {
     { id: 'C2346521', name: 'Zinc', parent: '', kind: 's', dose: 25, unit: 'mg', time: '09:00' }, { id: 'C0076380', name: 'L-Theanine', parent: '', kind: 's', dose: 200, unit: 'mg', time: '09:00' },
     { id: 'C1509560', name: 'Magnesium Glycinate', parent: 'C0024467', kind: 's', dose: 300, unit: 'mg', time: '21:30' }];
   b.habits = [{ id: 'h-1', name: 'Morning walk' }, { id: 'h-2', name: 'No phone in bed' }]; b.rewards = [{ level: 8, text: 'New running shoes', claimed: true }, { level: 12, text: 'Weekend trip', claimed: false }];
+  b.avoid = [{ id: 'a-1', name: 'Scrolling after 10 pm' }, { id: 'a-2', name: 'Energy drinks' }];
+  b.todos = [{ text: 'Send the lab application', from: shift(end, -2), gone: '', p: { [shift(end, -2)]: 20, [shift(end, -1)]: 60 } }, { text: 'Book a dentist visit', from: shift(end, -1), gone: '', p: { [end]: 100 } }, { text: 'Outline the biology essay', from: end, gone: '', p: { [end]: 25 } }];
   let prev = 7.3;
   days.forEach((k, i) => {
     if (i === 23 || i === 41) return;
     const late = i > 52 ? 42 : 0, bed = -45 + late + n() * 34, dur = 452 - late * 1.1 + n() * 30, awake = Math.round(8 + r() * 18), hrs = (dur - awake) / 60, wknd = [0, 6].includes(dateOf(k).getDay());
     const cl = x => Math.max(1, Math.min(5, Math.round(x)));
-    const d = { ...emptyDay(), bed: hm(bed), wake: hm(bed + dur), awake, quality: cl(hrs * 1.3 - 5.9 + n() * .5), energy: cl(hrs * 1.2 - 5.2 + n() * .6), focus: cl(hrs - 3.8 + n() * .7), mood: cl(3.7 + n() * .7), rt: Math.round(268 + (7.2 - hrs) * 19 - i * .25 + n() * 9), quran: Math.round(1 + r() * 4), caffeine: Math.round((100 + r() * 160) / 10) * 10, lastCaf: hm(780 + r() * 190), fasting: false, note: '' };
+    const d = { ...emptyDay(), bed: hm(bed), wake: hm(bed + dur - awake), quality: cl(hrs * 1.3 - 5.9 + n() * .5), energy: cl(hrs * 1.2 - 5.2 + n() * .6), focus: cl(hrs - 3.8 + n() * .7), mood: cl(3.7 + n() * .7), rt: Math.round(268 + (7.2 - hrs) * 19 - i * .25 + n() * 9), quran: Math.round(1 + r() * 4), caffeine: Math.round((100 + r() * 160) / 10) * 10, lastCaf: hm(780 + r() * 190), fasting: false, note: '' };
     const lateP = i > 52 ? .24 : .1; PRAYERS.forEach(p => { if (k === end && (p === 'maghrib' || p === 'isha')) return; const x = r(), h = p === 'fajr' ? lateP * 1.9 : lateP; d.prayers[p] = x < h * .45 ? 'missed' : x < h * .75 ? 'qada' : x < h * 1.2 ? 'late' : x > .86 ? 'jamaah' : 'ontime'; });
     const subs = ['Biology', 'Chemistry', 'Reading']; let t = 570 + r() * 50;
     for (let j = 0, m = wknd ? 2 : 3; j < m; j++) { const min = Math.round((50 + r() * 60 + i * .35) / 5) * 5; d.study.push({ start: hm(t), min, subject: subs[(i + j) % 3] }); t += min + 60 + r() * 100; }
     b.stack.forEach(s => { if (r() < .88) d.doses.push({ id: s.id, name: s.name, dose: s.dose, unit: s.unit, time: hm(mins(s.time) + n() * 25) }); });
     const w = 11 * Math.sin(i), go = [1, 3, 5, 6].includes(dateOf(k).getDay()); d.protein = Math.round(96 + n() * 22 + i * .15); d.water = Math.round((1900 + n() * 480 - late * 6) / 50) * 50; d.steps = Math.round(7600 + n() * 2300 + w * 40); d.rest = !go && r() < .5; if (go && r() < .88) d.workouts.push({ type: ['Strength', 'Running', 'Strength', 'Sports'][i % 4], min: 30 + Math.round(r() * 6) * 5, effort: cl(3.3 + n()) }); b.habits.forEach(x => { if (r() < .7) d.habits.push(x.id); }); if (r() < .75) d.win = 'Sample win: finished my reading before lunch.';
+    // Set without r(), so the rest of the sample stays the same.
+    d.avoid = { 'a-1': i % 9 === 4 ? 'no' : 'yes', 'a-2': i % 13 === 5 ? 'no' : 'yes' }; if (i % 3 !== 1) d.spent.push({ amount: 6 + (i * 7) % 11 + .5, what: 'Lunch' }); if (i % 7 === 2) d.spent.push({ amount: 38 + (i * 5) % 23, what: 'Groceries' }); if (i === 59) d.spent = [{ amount: 4.75, what: 'Coffee' }, { amount: 12.5, what: 'Lunch' }];
+    if (i > 49 && i < 59) { d.win ||= 'Sample win: kept my morning walk.'; d.hard = ['Lost an hour to my phone after lunch.', 'Too tired to focus in the evening.', 'Skipped the gym because of rain.'][i % 3]; d.next = ['Leave the phone in another room.', 'Be in bed by 11.', 'Do the hardest task first.'][i % 3]; }
     b.days[k] = d; prev = hrs;
   });
   b.days[days[57]].note = 'Sample note: studied late again and it showed at Fajr. Moving the last block to before Maghrib.';

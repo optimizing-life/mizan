@@ -1,6 +1,6 @@
 # Mizan
 
-A daily log for sleep, study, food, water, workouts, supplements and prayer, with points, streaks and badges. Plain HTML, CSS and JavaScript with no build step.
+A daily log for sleep, study, food, water, workouts, supplements, prayer, to-dos, spending and things to avoid, with points, streaks and badges. Plain HTML, CSS and JavaScript with no build step.
 
 ## Where the data goes
 
@@ -24,6 +24,7 @@ Needs Node and Playwright, which are only used for tests:
     node tests/app.test.js a
     node tests/app.test.js b
     node tests/game.test.js
+    node tests/day.test.js
 
 `node tests/screenshots.js <existing folder>` saves a picture of every page.
 
@@ -34,6 +35,14 @@ Settings, Pages, Deploy from a branch, `main`, `/ (root)`.
 ## Scoring
 
 Point weights, levels, streak rules and badges are all in `js/game.js`. Points stop at the goal. A day counts towards the streak at 60 points, and one missed day in any seven is forgiven.
+
+## To-do list
+
+Each task has a percentage. Anything under 100 shows up again the next day where you left it, and past days keep the figure they ended on. Only progress made that day earns points.
+
+## Journal
+
+Four prompts. The last entry shows beside the new one, and older ones are a button away.
 
 ## Interaction data
 
