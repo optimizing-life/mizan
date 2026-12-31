@@ -98,6 +98,8 @@ The first tab, and the page that opens when you visit. Each report covers the da
 
 ## Supplement research
 
+Add supplements from the box in the Log's Body tab or at the top of Supplements.
+
 `js/evidence.js` holds what 25 common supplements do, what they have been studied for, how strong the evidence is, the dose studies used and the upper limit, each linked to PubMed, NIH or the FDA. It is a hand-written summary of those pages, checked in December 2026, and not medical advice.
 
 ## Interaction data
