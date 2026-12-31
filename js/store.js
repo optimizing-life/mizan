@@ -20,7 +20,7 @@ export const clock = m => new Date(2000, 0, 1, 0, Math.round(m)).toLocaleTimeStr
 
 const blank = () => ({
   v: 1, settings: { sleepGoal: 7.5, studyGoal: 4, method: 'NorthAmerica', madhab: 'Shafi', lat: null, lon: null, theme: '', proteinGoal: 100, waterGoal: 2000, waterIn: 'oz', workoutGoal: 30, prayerPoints: true, currency: '$' },
-  stack: [], days: {}, habits: [], weekly: [], todos: [], goals: [], topics: [], avoid: [], rewards: [], weeks: {}, lastBackup: null,
+  stack: [], days: {}, habits: [], weekly: [], todos: [], goals: [], topics: [], wishes: [], avoid: [], rewards: [], weeks: {}, lastBackup: null,
 });
 
 export let db, sample = false;
@@ -52,6 +52,7 @@ function clean(o) {
   b.avoid = arr(o.avoid).filter(x => /^[\w-]+$/.test(x.id)).map(x => ({ id: x.id, name: str(x.name, 80) }));
   b.todos = arr(o.todos).filter(x => isDate(x.from) && str(x.text).trim()).map(x => ({ text: str(x.text), from: x.from, gone: isDate(x.gone) ? x.gone : '', p: Object.fromEntries(Object.entries(x.p || {}).filter(([k, v]) => isDate(k) && num(v) != null).map(([k, v]) => [k, Math.max(0, Math.min(100, num(v)))])) }));
   b.goals = arr(o.goals).filter(x => str(x.text).trim()).map(x => ({ text: str(x.text), by: isDate(x.by) ? x.by : '', pct: Math.max(0, Math.min(100, num(x.pct) || 0)), done: isDate(x.done) ? x.done : '' }));
+  b.wishes = arr(o.wishes).filter(x => str(x.text).trim() && Object.hasOwn(WISHES, x.kind)).map(x => ({ text: str(x.text, 120), kind: x.kind, cost: num(x.cost) > 0 ? num(x.cost) : null, got: /^\d{4}-\d\d-\d\d$/.test(x.got) ? x.got : '' }));
   b.topics = arr(o.topics).filter(x => str(x.text).trim() && Object.hasOwn(TOPICS, x.state)).map(x => ({ text: str(x.text, 120), state: x.state }));
   b.rewards = arr(o.rewards).filter(x => num(x.level) > 0).map(x => ({ level: num(x.level), text: str(x.text), claimed: !!x.claimed }));
   for (const [k, w] of Object.entries(o.weeks || {})) if (isDate(k) && w) b.weeks[k] = { id: str(w.id, 20), won: !!w.won };
@@ -84,6 +85,8 @@ export const vol = ml => db.settings.waterIn === 'oz' ? Math.round(ml / 29.5735)
 // To-do list. A task keeps its percentage for each day it was worked on, so anything under 100 simply
 // turns up again the next day where it was left, and past days still show how far it had got by then.
 export const pctAt = (t, k) => { let b = ''; for (const d in t.p) if (d <= k && d > b) b = d; return b ? t.p[b] : 0; };
+export const WISHES = { need: 'Needs', want: 'Wants' };
+export const UNITS = ['mg', 'g', 'mcg', 'IU', 'ml', 'caps', 'CFU'];
 export const todosOn = k => db.todos.filter(t => t.from <= k && !(t.gone && k >= t.gone) && pctAt(t, shift(k, -1)) < 100);
 export const todoPct = k => { const v = todosOn(k); return v.length ? v.reduce((a, t) => a + pctAt(t, k), 0) / v.length : null; };
 export function setTodo(t, k, v) { t.p[k] = v; if (v >= 100) for (const d in t.p) if (d > k) delete t.p[d]; } // finished on a past day means finished since
@@ -123,6 +126,7 @@ function makeSample() {
   b.avoid = [{ id: 'a-1', name: 'Scrolling after 10 pm' }, { id: 'a-2', name: 'Energy drinks' }];
   b.todos = [{ text: 'Send the lab application', from: shift(end, -2), gone: '', p: { [shift(end, -2)]: 20, [shift(end, -1)]: 60 } }, { text: 'Book a dentist visit', from: shift(end, -1), gone: '', p: { [end]: 100 } }, { text: 'Outline the biology essay', from: end, gone: '', p: { [end]: 25 } }];
   b.goals = [{ text: 'Run a 10K', by: shift(end, 75), pct: 40, done: '' }, { text: 'Read 12 books this year', by: '', pct: 65, done: '' }, { text: 'Cook at home four nights a week', by: '', pct: 100, done: shift(end, -12) }];
+  b.wishes = [{ text: 'Winter shoes', kind: 'need', cost: 80, got: '' }, { text: 'Biology textbook', kind: 'need', cost: 45, got: '' }, { text: 'Noise-cancelling headphones', kind: 'want', cost: 199, got: '' }];
   b.topics = [{ text: 'Enzyme kinetics', state: 'review' }, { text: 'Acids and bases', state: 'hard' }, { text: 'Cell signalling', state: 'good' }];
   let prev = 7.3;
   days.forEach((k, i) => {

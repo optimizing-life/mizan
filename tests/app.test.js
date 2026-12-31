@@ -9,7 +9,7 @@ await p.click('text=Start my own log');await p.waitForTimeout(200);await p.click
 if(PART==='a'){for(const r of ['overview','trends','prayer','records','settings','log']){await go(r);ok('empty '+r,(await p.textContent('main')).length>30&&!/NaN|undefined|Infinity|\[object/.test(await p.textContent('main')))}
 const time=async(l,v)=>{await p.getByLabel(l,{exact:true}).fill(v);await p.getByLabel(l,{exact:true}).blur()};
 await time('In bed','23:30');await time('Woke up','06:30');await p.click('.scale:has-text("Focus") button:has-text("4")');await p.locator('.prayers select').first().selectOption('jamaah');await p.click('text=Add session');await p.getByLabel('Subject').fill('Biology');await p.getByLabel('Subject').blur();
-await p.getByLabel('Everything else').fill('=HYPERLINK("x")<img src=x onerror=alert(1)>');await p.getByLabel('Everything else').blur();
+await p.getByLabel('Everything else',{exact:true}).fill('=HYPERLINK("x")<img src=x onerror=alert(1)>');await p.getByLabel('Everything else',{exact:true}).blur();
 await p.reload();await p.waitForTimeout(300);let d=Object.values((await db()).days)[0];ok('log persists',d.bed==='23:30'&&d.focus===4&&d.prayers.fajr==='jamaah'&&d.study.length===1&&d.study[0].subject==='Biology');
 await go('records');ok('slept 7.00 across midnight',(await p.textContent('table')).includes('7.00'));ok('journal html stays text',await p.locator('table img').count()===0);
 const [dl]=await Promise.all([p.waitForEvent('download'),p.click('text=Download spreadsheet')]);ok('csv formula neutralised',fs.readFileSync(await dl.path(),'utf8').includes(`"'=HYPER`));

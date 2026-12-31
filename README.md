@@ -40,6 +40,10 @@ Point weights, levels, streak rules and badges are all in `js/game.js`. Points s
 
 Five themes, one at a time: Plan, Body, Prayer, Study, Reflect. Everything shows them all. What goes where is in `log()` in `js/app.js`.
 
+## Editing
+
+Every item has an Edit button that opens it in place. Changes save when you leave the box or press Done; Escape puts the old values back. Renaming keeps an item's history.
+
 ## To-do list
 
 Each task has a percentage. Anything under 100 shows up again the next day where you left it, and past days keep the figure they ended on. Only progress made that day earns points.
@@ -47,6 +51,10 @@ Each task has a percentage. Anything under 100 shows up again the next day where
 ## Goals
 
 Bigger goals sit on today's page with a percentage and an optional target date. They earn no points.
+
+## Wants and needs
+
+Two lists on today's page, each item with an optional price. Ticking one moves it to Got. It is not added to Money spent.
 
 ## Weekly habits
 
@@ -58,7 +66,7 @@ Three lists on today's page: need to review, struggling with, doing well in. A t
 
 ## Journal
 
-Six prompts. The last entry shows beside the new one, and older ones are a button away.
+Six prompts. Each box has buttons for a bulleted or numbered list, and Enter carries the list on. The last entry shows beside the new one, and older ones are a button away.
 
 ## Interaction data
 
