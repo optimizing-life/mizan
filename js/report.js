@@ -2,7 +2,8 @@
 // The report for a day covers the day before, plus the sleep that ended that morning.
 import * as S from './store.js';
 import * as V from './evidence.js';
-import { rulesFor } from './supps.js';
+import { combos } from './combos.js';
+import { DEEP } from './deep.js';
 
 export const KIND = { test: 'Tested in people', link: 'A link, not proof', mice: 'Seen in mice' };
 const n0 = v => Math.round(v).toLocaleString(), hm = v => { const m = Math.round(v * 60); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}`; };
@@ -11,7 +12,7 @@ const CLEAR = 8.8; // hours one coffee needs before bed, from the caffeine and s
 
 export function build(k) {
   const y = S.shift(k, -1), d = S.day(y), t = S.day(k), out = { k, y, mood: [], body: [], chem: [], links: [], missed: [], next: null }, st = S.db.settings;
-  const add = (where, tone, rank, head, you, text, kind, pmid, year, fix) => out[where].push({ where, tone, rank, head, you, text, kind, src: V.link(pmid), year, fix });
+  const add = (where, tone, rank, head, you, text, kind, pmid, year, fix) => out[where].push({ where, tone, rank, head, you, text, kind, src: V.link(pmid), year, fix, deep: DEEP[pmid] });
   const miss = (key, name) => { if (!d.asked[key]) out.missed.push(name); };
   const sleep = S.sleepHours(t), slept = sleep == null ? '' : `You slept ${hm(sleep)}.`, bed = S.bedMinute(t), moved = d.workouts.reduce((a, w) => a + w.min, 0), caf = S.mins(d.lastCaf), gap = caf != null && bed != null ? (bed + 1440 - caf) / 60 : null, late = gap != null && gap > 0 && gap < CLEAR;
 
@@ -67,22 +68,62 @@ export function build(k) {
   if (d.win) add('mood', 'good', 26, 'Noticing what went well helps', 'You wrote down a win.', 'Gratitude exercises give a small rise in well-being across countries.', 'test', '40627390', 2025);
   const did = S.db.todos.filter(x => (x.p[y] || 0) >= 100).length; if (did) add('mood', 'good', 24, 'Tracking your tasks is doing something', `You finished ${did} ${did === 1 ? 'task' : 'tasks'}.`, 'In 138 studies, people who tracked their progress reached more of their goals, more so when they wrote it down.', 'test', '26479070', 2016);
   const took = d.doses.map(x => ({ ...x, parent: S.db.stack.find(q => q.id === x.id)?.parent })), known = took.filter(V.about);
-  known.map(x => [x, V.about(x), V.rate(x)]).sort((p, q) => (q[2]?.state === 'over') - (p[2]?.state === 'over')).slice(0, 4).forEach(([x, a, r], i) => { const u = a.uses[0], over = r?.state === 'over';
+  known.map(x => [x, V.about(x), V.rate(x)]).filter(p => p[2]?.state === 'over' && p[1].max).slice(0, 4).forEach(([x, a, r], i) => { const u = a.uses[0], over = r?.state === 'over';
     add('chem', over ? 'warn' : 'flat', over ? 85 : 30 - i, over ? `Your ${x.name} is above the upper limit` : `What your ${x.name} does`, `You took ${x.dose ? `${x.dose} ${x.unit}` : 'it'}.${r && r.state !== 'none' ? ` ${r.text}.` : ''}`, over ? a.care : `${a.does} ${u[0]}: ${V.HOW[u[1]].toLowerCase()}.`, 'test', over ? a.max.src : u[3], over ? '' : u[4], over ? `Check the label of your ${x.name}. The upper limit is ${n0(a.max.v)} ${a.max.unit} ${a.max.text}.` : undefined); });
 
+  const studied = d.study.reduce((a, s) => a + s.min, 0);
+  if (studied && sleep != null) {
+    const you = `You studied ${hm(studied / 60)}, then slept ${hm(sleep)}.`;
+    if (sleep >= 7) add('body', 'good', 43, 'What you studied had a full night to settle', you, 'Sleep after learning protects new memories. People kept awake afterward remembered less.', 'test', '35238586', 2021);
+    else add('body', 'warn', 47, 'Yesterday’s studying may not have stuck as well', you, 'Losing sleep after learning weakens memory, and losing it before learning hurts even more.', 'test', '35238586', 2021, 'Spend 15 minutes testing yourself on what you studied yesterday.');
+  }
+  const beds = S.range(k, 7).map(q => S.bedMinute(S.day(q))).filter(x => x != null);
+  if (beds.length >= 5) {
+    const lo = Math.min(...beds), hi = Math.max(...beds), wide = hi - lo, you = `Over your last ${beds.length} logged nights, bedtime ran from ${S.clock((lo + 1440) % 1440)} to ${S.clock((hi + 1440) % 1440)}.`;
+    if (wide >= 120) add('body', 'warn', 52, 'Your bedtime is moving around', you, 'People with regular sleep hours have a lower risk of early death, whatever their sleep length.', 'link', '37738616', 2024, `Pick one bedtime near ${S.clock((Math.round(S.mean(beds) / 15) * 15 + 1440) % 1440)} and stay within 30 minutes of it.`);
+    else if (wide <= 60) add('body', 'good', 41, 'Your bedtime is steady', you, 'People with regular sleep hours have a lower risk of early death, whatever their sleep length.', 'link', '37738616', 2024);
+  }
+
   // How yesterday's habits act on each other.
-  const join = (tone, head, text, src, year) => out.links.push({ tone, head, text, src: V.link(src), year }), low = ['mood', 'focus', 'energy'].filter(x => t[x] != null && t[x] <= 2);
+  const join = (tone, head, text, src, year) => out.links.push({ tone, head, text, src: V.link(src), year, deep: DEEP[src] }), low = ['mood', 'focus', 'energy'].filter(x => t[x] != null && t[x] <= 2);
   if (late && sleep != null && sleep < 7) join('warn', 'Late caffeine and short sleep', `Caffeine ${hm(gap)} before bed may be part of why you slept ${hm(sleep)}. Being tired can then make you want more of it today.`, '36870101', 2023);
   if (sleep != null && sleep < 7 && low.length) join('warn', `Short sleep and low ${list(low)}`, `You rated your ${list(low)} low after ${hm(sleep)} of sleep. Sleep loss has that effect in studies, so go easy on yourself.`, '38127505', 2024);
   if (sleep != null && sleep < 6.5 && t.study.length) join('warn', 'Short sleep and studying', 'Attention lapses rise after short sleep. Study in shorter blocks and do the hardest work first.', '20438143', 2010);
   if (moved && d.protein >= st.proteinGoal * .9) join('good', 'Workout and protein', 'Both switch on muscle building, and together they do more than either alone.', '28642676', 2017);
+  if (moved && studied) join('good', 'Workout and studying', 'Exercise before or after studying helped people remember more. Exercising during it did not.', '31003491', 2019);
   if (moved && sleep >= 7) join('good', 'Workout and a full night', 'You trained and then slept the 7 hours or more that sleep experts recommend for adults.', '26039963', 2015);
-  rulesFor(took).filter(r => { if (r.level !== 'space' || !r.gap) return r.level !== 'space'; const a = S.mins(r.x.time), b = S.mins(r.y.time); return a != null && b != null && Math.abs(a - b) < r.gap; }).slice(0, 3).forEach(r => join(r.level === 'help' ? 'good' : 'warn', `${r.x.name} and ${r.y.name}`, r.text, r.src));
+  out.supp = combos(k, y, d, t); if (!took.length && S.db.stack.some(x => S.due(x, y)) && !S.db.stack.some(x => d.asked['s-' + x.id])) out.missed.push('supplements');
 
+  if (![...out.mood, ...out.body, ...out.chem].length && known.length) { const x = known[0], a = V.about(x), u = a.uses[0]; add('chem', 'flat', 1, `What your ${x.name} does`, 'You took it.', a.does, 'test', u[3], u[4]); }
   for (const g of ['mood', 'body', 'chem']) out[g].sort((a, b) => b.rank - a.rank);
   const all = [...out.mood, ...out.body, ...out.chem].sort((a, b) => b.rank - a.rank);
-  out.lead = all[0] || null; out.next = all.find(x => x.fix)?.fix || null; out.own = own(k);
+  out.lead = all[0] || null; out.next = all.find(x => x.fix)?.fix || null; out.own = own(k); out.numbers = numbers(k); out.week = week(k);
+  out.moves = []; for (const x of all) if (x.fix && out.moves.length < 3 && !out.moves.some(m => m.fix === x.fix)) out.moves.push({ fix: x.fix, why: x.head });
   return out;
+}
+
+// Yesterday against the person's own two weeks before it, so "high" and "low" mean high and low for them.
+const rated = v => `${+v.toFixed(1)} of 5`;
+const ROWS = [
+  ['Sleep', S.sleepHours, hm, true, 'sleep', .25, 0], ['Bedtime', S.bedMinute, v => S.clock((Math.round(v) + 1440) % 1440), false, 'sleep', 15, 0], ['Studying', S.studyHours, hm, true, 'study', .25],
+  ['Workout', d => d.workouts.length ? d.workouts.reduce((a, w) => a + w.min, 0) : d.rest || d.asked.workout === 'no' ? 0 : null, v => `${n0(v)} min`, true, 'body', 5], ['Steps', d => d.steps, n0, true, 'body', 500],
+  ['Protein', d => d.protein, v => `${n0(v)} g`, true, 'body', 6], ['Water', d => d.water, v => `${S.vol(v)} ${S.db.settings.waterIn}`, true, 'body', 150], ['Daylight', d => d.light, v => `${n0(v)} min`, true, 'prayer', 10],
+  ['Caffeine', d => d.caffeine, v => `${n0(v)} mg`, false, 'dose', 25], ['Mood', d => d.mood, rated, true, 'mind', .5], ['Focus', d => d.focus, rated, true, 'mind', .5], ['Energy', d => d.energy, rated, true, 'mind', .5],
+];
+function numbers(k) {
+  return ROWS.map(([name, get, fmt, up, color, min, lag = 1]) => {
+    const end = S.shift(k, -lag), v = get(S.day(end)); if (v == null) return null;
+    const series = S.range(end, 14).map(q => get(S.day(q))), past = S.range(S.shift(end, -1), 14).map(q => get(S.day(q))).filter(x => x != null);
+    if (past.length < 3) return { name, value: fmt(v), series, color, usual: '', state: 'few' };
+    const m = S.mean(past), gap = v - m, bed = name === 'Bedtime', diff = bed ? hm(Math.abs(gap) / 60) : name === 'Mood' || name === 'Focus' || name === 'Energy' ? `${+Math.abs(gap).toFixed(1)}` : fmt(Math.abs(gap));
+    return { name, value: fmt(v), series, color, usual: fmt(m), state: Math.abs(gap) < min ? 'steady' : (gap > 0) === up ? 'good' : 'bad', diff: Math.abs(gap) < min ? 'About your usual' : `${diff} ${bed ? gap > 0 ? 'later than' : 'earlier than' : gap > 0 ? 'above' : 'below'} your usual` };
+  }).filter(Boolean);
+}
+// The best and hardest rated days of the last seven, with what was different about them.
+function week(k) {
+  const days = S.range(S.shift(k, -1), 7).map(q => { const d = S.day(q), r = ['mood', 'focus', 'energy'].map(x => d[x]).filter(x => x != null); return r.length ? { k: q, d, avg: S.mean(r) } : null; }).filter(Boolean); if (days.length < 4) return null;
+  const by = [...days].sort((a, b) => b.avg - a.avg), say = ({ k: q, d, avg }) => ({ k: q, avg, facts: [S.sleepHours(d) != null ? `${hm(S.sleepHours(d))} of sleep` : '', d.workouts.length ? `${d.workouts.reduce((a, w) => a + w.min, 0)} min workout` : d.rest ? 'rest day' : '', S.studyHours(d) ? `${hm(S.studyHours(d))} of study` : '', d.steps != null ? `${n0(d.steps)} steps` : '', d.light != null ? `${n0(d.light)} min of daylight` : '', d.lastCaf ? `last caffeine at ${S.clock(S.mins(d.lastCaf))}` : ''].filter(Boolean) });
+  return by[0].avg - by.at(-1).avg < .5 ? { flat: S.mean(days.map(x => x.avg)), n: days.length } : { best: say(by[0]), worst: say(by.at(-1)), n: days.length };
 }
 
 // What the person's own days show: average rating on days with a habit against days without it.
@@ -94,7 +135,8 @@ const PAIRS = [
 ];
 function own(k) {
   const ks = S.range(k, 60).filter(q => S.db.days[q]);
-  return PAIRS.flatMap(([name, has, rates]) => rates.map(r => {
+  const mine = S.db.stack.map(x => ['took ' + x.name, d => d.doses.some(y => y.id === x.id) ? true : d.doses.length || d.asked['s-' + x.id] === 'no' ? false : null, ['mood', 'focus', 'energy']]);
+  return [...PAIRS, ...mine].flatMap(([name, has, rates]) => rates.map(r => {
     const yes = [], no = []; ks.forEach(q => { const d = S.day(q), h = has(d); if (d[r] != null && h != null) (h ? yes : no).push(d[r]); });
     if (yes.length < 7 || no.length < 7) return null;
     const a = S.mean(yes), b = S.mean(no), gap = a - b, noise = Math.sqrt(S.sd(yes) ** 2 / yes.length + S.sd(no) ** 2 / no.length); // shown only when the gap is well clear of day-to-day noise

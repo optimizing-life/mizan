@@ -1,11 +1,15 @@
 // What each supplement does, what it has been studied for, and how much the studies used.
 // Study findings and doses link to the paper or NIH page they came from. A number in a source is a PubMed ID.
+import { P } from './peptides.js';
 const ODS = n => `https://ods.od.nih.gov/factsheets/${n}-HealthProfessional/`, NC = n => `https://www.nccih.nih.gov/health/${n}`;
 export const pm = id => `https://pubmed.ncbi.nlm.nih.gov/${id}/`;
 export const link = src => /^\d+$/.test(src) ? pm(src) : src;
-export const HOW = { good: 'Good evidence', some: 'Some evidence', early: 'Early evidence', none: 'Little or no benefit' };
+export const HOW = { good: 'Good evidence', some: 'Some evidence', early: 'Early evidence', none: 'Little or no benefit', untested: 'Not tested in people' };
 // uses: [what for, strength, what was found, source, year]. dose: lo to hi in one unit; hi null means "or more". food: what you eat counts too.
 const E = {
+  'x-collagen-peptides': { does: 'Broken-down collagen that supplies glycine and proline, the building blocks of tendons, skin and cartilage.',
+    uses: [['Tendons and strength with training', 'some', 'With long-term training, it gave small gains in tendon size, strength and lean mass.', '39060741', 2024]],
+    dose: null, doseText: 'In one study of lifters, 30 g raised collagen building more than 15 g or none.', doseSrc: '38007183', care: 'It is not a complete protein, so count it separately from your protein goal.' },
   C0024467: { does: 'A mineral that hundreds of enzymes need, including the ones that release energy, relax muscles and steady nerve signals.',
     uses: [['Blood pressure', 'good', 'Trials with a median of 368 mg a day for 3 months lowered blood pressure by about 2 points.', '27402922', 2016], ['Sleep', 'early', 'Trials disagree, and a 2026 review rated the certainty low or very low.', '42661485', 2026]],
     dose: { lo: 300, hi: 370, unit: 'mg', text: 'In the blood pressure trials, 300 mg a day was enough to see an effect.', src: '27402922' }, max: { v: 350, unit: 'mg', src: ODS('Magnesium'), text: 'from supplements' }, care: 'Labels may list the whole compound. Compare the elemental magnesium amount. Higher doses often cause diarrhea.' },
@@ -82,7 +86,7 @@ const E = {
     uses: [['Memory', 'early', 'A small gain in memory, and none in attention or overall thinking.', '39474788', 2024], ['Fatigue during cancer', 'some', 'Eased fatigue in several trials, but too few to make it standard care.', '32691627', 2021]],
     dose: { lo: 400, hi: 3000, unit: 'mg', text: 'In the fatigue trials: 400 mg Asian, 2,000 mg American, 3,000 mg Korean.', src: '32691627' }, care: 'Trouble sleeping is the most common side effect.', careSrc: NC('asian-ginseng') },
 };
-export const about = x => x && (E[x.id] || E[x.parent]) || null;
+export const about = x => x && (E[x.id] || P[x.id] || E[x.parent] || P[x.parent]) || null;
 const MG = { mg: 1, g: 1000, mcg: .001 };
 const to = (v, a, b) => a === b ? v : MG[a] && MG[b] ? v * MG[a] / MG[b] : a === 'mcg' && b === 'IU' ? v * 40 : null; // 1 mcg of vitamin D is 40 IU
 const f = v => (+v.toFixed(2)).toLocaleString();

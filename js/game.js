@@ -6,7 +6,7 @@ export const GROUPS = { sleep: ['Sleep', 'var(--sleep)'], study: ['Study', 'var(
 // Each goal: share is 0 to 1. It stops at 1, so doing more than the goal never earns more.
 // The to-do list needs to know which day it is, so it only counts when k is given. The weekly challenge leaves it out.
 export function goals(d, k) {
-  const st = S.db.settings, hrs = S.sleepHours(d), pr = S.PRAYERS.map(p => d.prayers[p]).filter(x => x !== 'excused'), taken = S.db.stack.filter(s => d.doses.some(x => x.id === s.id)).length, mv = (d.workouts || []).reduce((a, w) => a + w.min, 0), hab = S.db.habits.filter(x => d.habits?.includes(x.id)).length, felt = ['focus', 'energy', 'mood'].filter(k => d[k]).length;
+  const st = S.db.settings, hrs = S.sleepHours(d), pr = S.PRAYERS.map(p => d.prayers[p]).filter(x => x !== 'excused'), plan = S.db.stack.filter(s => S.due(s, k)), taken = plan.filter(s => d.doses.some(x => x.id === s.id)).length, mv = (d.workouts || []).reduce((a, w) => a + w.min, 0), hab = S.db.habits.filter(x => d.habits?.includes(x.id)).length, felt = ['focus', 'energy', 'mood'].filter(k => d[k]).length;
   // Only progress made that day earns points, so a carried-over task can't pay twice.
   const todo = k ? S.todosOn(k).map(t => { const was = S.pctAt(t, S.shift(k, -1)); return [cap((S.pctAt(t, k) - was) / (100 - was)), S.pctAt(t, k) >= 100]; }) : [], clear = S.db.avoid.filter(x => d.avoid[x.id] === 'yes').length;
   const out = [
@@ -14,7 +14,7 @@ export function goals(d, k) {
     ['sleep', 'sleep', 'Sleep', 15, hrs == null ? 0 : hrs >= st.sleepGoal - 1e-6 ? 1 : cap((hrs - 4) / (st.sleepGoal - 4)) * .9, hrs == null ? 'Not logged' : `${hrs.toFixed(1)} of ${st.sleepGoal} h`],
     ['study', 'study', 'Study', 15, cap((S.studyHours(d) || 0) / st.studyGoal), `${+(S.studyHours(d) || 0).toFixed(1)} of ${st.studyGoal} h`],
     st.prayerPoints && pr.length ? ['prayer', 'prayer', 'Prayers', 20, pr.reduce((a, s) => a + ({ ontime: 1, jamaah: 1, late: .5, qada: .5 }[s] || 0), 0) / pr.length, `${pr.filter(s => s && s !== 'missed').length} of ${pr.length}`] : null,
-    S.db.stack.length ? ['dose', 'dose', 'Supplements', 5, taken / S.db.stack.length, `${taken} of ${S.db.stack.length}`] : null,
+    plan.length ? ['dose', 'dose', 'Supplements', 5, taken / plan.length, `${taken} of ${plan.length}`] : null,
     ['protein', 'body', 'Protein', 10, cap((d.protein || 0) / st.proteinGoal), `${Math.round(d.protein || 0)} of ${st.proteinGoal} g`],
     ['water', 'body', 'Water', 10, cap((d.water || 0) / st.waterGoal), `${S.vol(d.water || 0)} of ${S.vol(st.waterGoal)} ${st.waterIn}`],
     ['workout', 'body', 'Workout', 10, d.rest ? 1 : cap(mv / st.workoutGoal), d.rest ? 'Rest day' : `${mv} of ${st.workoutGoal} min`],

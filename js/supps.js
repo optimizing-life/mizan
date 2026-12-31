@@ -1,7 +1,10 @@
 // Two layers: a short list of rules taken from NIH pages, and sentences mined from PubMed by SUPP.AI.
+import { NEW, ALSO, isPeptide } from './peptides.js';
 const ODS = n => `https://ods.od.nih.gov/factsheets/${n}-HealthProfessional/`;
 const I = { zn: ['C2346521'], fe: ['C0376520'], mg: ['C0024467'], cu: ['C0009968'], ca: ['C3540037'], vc: ['C2349136'], levo: ['C0040165'], bis: ['C0102118', 'C0771311'], abx: ['C0008809', 'C0282386', 'C0013090', 'C0039644'], ash: ['C2698186'], benzo: ['C0012010', 'C0002333'], sjw: ['C0813171'],
-  ssri: ['C0074393', 'C0016365', 'C1099456', 'C0008845', 'C0070122'], sjwd: ['C0043031', 'C0012265', 'C0010592', 'C0376637', 'C0015011', 'C0012010', 'C0002333'], warf: ['C0043031'], o3: ['C0015689'], ve: ['C0042874'], vk: ['C0042878'], mel: ['C0025219'], th: ['C0076380'], caf: ['C0006644'] };
+  ssri: ['C0074393', 'C0016365', 'C1099456', 'C0008845', 'C0070122'], sjwd: ['C0043031', 'C0012265', 'C0010592', 'C0376637', 'C0015011', 'C0012010', 'C0002333'], warf: ['C0043031'], o3: ['C0015689'], ve: ['C0042874'], vk: ['C0042878'], mel: ['C0025219'], th: ['C0076380'], caf: ['C0006644'],
+  glp: ['C3885068', 'x-p-tirzepatide', 'C1456408', 'x-p-retatrutide', 'C0167117'], tirz: ['x-p-tirzepatide'], sema: ['C3885068'], ins: ['C0021641', 'C0537270', 'C0795635', 'C0293359', 'C3491971', 'C0907402'], ber: ['C0005117'], ghrh: ['x-p-cjc-1295', 'x-p-sermorelin', 'x-p-tesamorelin'], ipa: ['x-p-ipamorelin'], mt: ['x-p-melanotan-ii'], brem: ['x-p-bremelanotide'] };
+const DM = id => `https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=${id}`;
 // level: avoid = talk to a clinician first, space = separate the doses, help = works together. gap is in minutes. min = only matters from this many mg.
 export const RULES = [
   { a: 'sjw', b: 'ssri', level: 'avoid', text: "St. John's wort with an antidepressant can cause serotonin syndrome, which can be life-threatening. Speak to your prescriber before combining them.", src: 'https://www.nccih.nih.gov/health/st-johns-wort' },
@@ -12,6 +15,15 @@ export const RULES = [
   { a: 'o3', b: 'warf', level: 'avoid', text: 'Fish oil might lengthen clotting time with warfarin. Most studies at 3 to 6 g a day found no significant effect, but clotting tests (INR) should be monitored.', src: ODS('Omega3FattyAcids') },
   { a: 'ash', b: 'levo', level: 'avoid', text: 'Ashwagandha may affect how the thyroid works and may interact with thyroid medicine. Speak to your prescriber.', src: ODS('Ashwagandha') },
   { a: 'ash', b: 'benzo', level: 'avoid', text: 'Ashwagandha may strengthen the effect of sedatives. The evidence is preliminary. Speak to your prescriber.', src: 'https://www.nccih.nih.gov/health/ashwagandha' },
+  { a: 'glp', b: 'glp', level: 'avoid', text: 'These work the same way. Labels advise against using two together. Speak to your prescriber.', src: DM('487cd7e7-434c-4925-99fa-aa80b1cc776b') },
+  { a: 'glp', b: 'ins', level: 'avoid', text: 'Together they can push blood sugar dangerously low. Your prescriber may need to lower the insulin.', src: DM('0818426a-53eb-4db7-9609-bbae1e7a3964') },
+  { a: 'tirz', b: 'warf', level: 'avoid', text: 'It slows the stomach, which can change how warfarin is absorbed. The label asks for closer monitoring.', src: DM('0818426a-53eb-4db7-9609-bbae1e7a3964') },
+  { a: 'sema', b: 'levo', level: 'avoid', text: 'Semaglutide tablets raised levothyroxine levels by 33% in a study. Ask your prescriber about a thyroid blood test.', src: DM('27f15fac-7d98-4114-a2ec-92494a91da98') },
+  { a: 'ber', b: 'glp', level: 'avoid', text: 'Both lower blood sugar, and the pair has not been well tested. Ask your prescriber before combining them.', src: 'https://pubmed.ncbi.nlm.nih.gov/36467075/' },
+  { a: 'ber', b: 'ins', level: 'avoid', text: 'Both lower blood sugar, so it could drop too low. Ask your prescriber before combining them.', src: 'https://pubmed.ncbi.nlm.nih.gov/36467075/' },
+  { a: 'ghrh', b: 'ipa', level: 'avoid', text: 'Both push out growth hormone. The pair is popular, but we found no human trial showing it is safe or works better.', src: 'https://pubmed.ncbi.nlm.nih.gov/42160466/' },
+  { a: 'ghrh', b: 'ghrh', level: 'avoid', text: 'Both send the same growth hormone signal. Long-term effects of high IGF-1 are unknown.', src: DM('3d783378-b02d-4f19-99dd-0fc91a042224') },
+  { a: 'mt', b: 'brem', level: 'avoid', text: 'Both act on the same receptors, and bremelanotide raises blood pressure. Do not combine them.', src: DM('f1d0c1b5-2f39-4bad-a6a4-0066e3ad5dcf') },
   { a: 'fe', b: 'levo', level: 'space', gap: 240, text: 'Iron can make levothyroxine work less well. Labels advise at least 4 hours between them.', src: ODS('Iron') },
   { a: 'ca', b: 'levo', level: 'space', gap: 240, text: 'Calcium carbonate can block levothyroxine absorption. The label advises at least 4 hours between them.', src: ODS('Calcium') },
   { a: 'mg', b: 'bis', level: 'space', gap: 120, text: 'Magnesium lowers absorption of oral bisphosphonates. Keep them at least 2 hours apart.', src: ODS('Magnesium') },
@@ -47,9 +59,11 @@ let index, byId; const cache = new Map();
 export async function loadIndex() {
   if (index) return index; const r = await fetch('data/index.json'); if (!r.ok) throw Error('The supplement library did not load.');
   const j = await r.json(); index = { meta: j.meta, list: j.entries.map(([id, name, kind, n, alt, parent]) => ({ id, name, kind, n, alt: alt ? alt.split('|') : [], parent, hay: (name + '|' + alt).toLowerCase() })) };
+  for (const [id, name, alt] of NEW) index.list.push({ id, name, kind: 'p', n: 0, alt: alt ? alt.split('|') : [], parent: '', hay: `${name}|${alt}|peptide`.toLowerCase() });
+  for (const e of index.list) if (ALSO[e.id]) { e.alt.unshift(...ALSO[e.id].split('|')); e.hay += `|${ALSO[e.id]}|peptide`.toLowerCase(); }
   byId = new Map(index.list.map(e => [e.id, e])); return index;
 }
-const COMMON = ['Magnesium', 'Vitamin D', 'Creatine', 'Omega-3 fatty acids', 'Zinc', 'Iron', 'Calcium', 'Vitamin C', 'Vitamin B 12', 'Vitamin K', 'L-Theanine', 'Caffeine', 'Ashwagandha', 'Melatonin', 'Whey protein isolate', 'CoQ10 (coenzyme Q10)', 'Curcumin', 'Black seed (Nigella sativa)', 'NAC (N-acetylcysteine)', 'Rhodiola rosea', "Lion's mane", 'Taurine', 'Tyrosine', 'Berberine', 'Ginseng'];
+const COMMON = ['Magnesium', 'Vitamin D', 'Creatine', 'Omega-3 fatty acids', 'Zinc', 'Iron', 'Calcium', 'Vitamin C', 'Vitamin B 12', 'Vitamin K', 'L-Theanine', 'Caffeine', 'Ashwagandha', 'Melatonin', 'Whey protein isolate', 'CoQ10 (coenzyme Q10)', 'Curcumin', 'Black seed (Nigella sativa)', 'NAC (N-acetylcysteine)', 'Rhodiola rosea', "Lion's mane", 'Taurine', 'Tyrosine', 'Berberine', 'Ginseng', 'Collagen peptides'];
 export const common = () => { const first = COMMON.map(n => index.list.find(e => e.name === n)).filter(Boolean), have = new Set(first); return [...first, ...index.list.filter(e => e.kind === 's' && !have.has(e))]; };
 export const entry = id => byId?.get(id);
 export function records(id) {
@@ -57,7 +71,7 @@ export function records(id) {
   if (!cache.has(id)) { const p = fetch(`data/i/${id}.json`).then(r => { if (!r.ok) throw Error('These records did not load.'); return r.json(); }); p.catch(() => cache.delete(id)); cache.set(id, p); } return cache.get(id);
 }
 export function search(q, kind) {
-  q = q.trim().toLowerCase(); const l = index.list.filter(e => !kind || e.kind === kind); if (!q) return l;
+  q = q.trim().toLowerCase(); const l = index.list.filter(e => !kind || (kind === 'p' ? isPeptide(e) || e.id === 'x-collagen-peptides' : e.kind === kind)); if (!q) return l;
   const words = q.split(/\s+/), rank = e => { const n = e.name.toLowerCase(), a = e.alt.some(x => x.toLowerCase() === q); return n === q ? 0 : a ? 1 : n.startsWith(q) ? 2 : n.includes(q) ? 3 : 4; };
   return l.filter(e => words.every(w => e.hay.includes(w))).map(e => [rank(e), e]).sort((a, b) => a[0] - b[0] || b[1].n - a[1].n).map(x => x[1]);
 }

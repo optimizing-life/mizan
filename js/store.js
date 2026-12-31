@@ -64,7 +64,7 @@ function clean(o) {
   const s = o.settings || {};
   b.settings = { sleepGoal: num(s.sleepGoal) || 7.5, studyGoal: num(s.studyGoal) || 4, method: str(s.method, 40) || 'NorthAmerica', madhab: s.madhab === 'Hanafi' ? 'Hanafi' : 'Shafi', lat: num(s.lat), lon: num(s.lon), theme: ['light', 'dark'].includes(s.theme) ? s.theme : '', proteinGoal: num(s.proteinGoal) || 100, waterGoal: num(s.waterGoal) || 2000, waterIn: s.waterIn === 'ml' ? 'ml' : 'oz', workoutGoal: num(s.workoutGoal) || 30, prayerPoints: s.prayerPoints !== false, currency: str(s.currency, 4).trim() || '$' };
   const arr = x => Array.isArray(x) ? x : [];
-  b.stack = arr(o.stack).map(x => ({ id: str(x.id, 80), name: str(x.name), parent: str(x.parent, 80), kind: x.kind === 'd' ? 'd' : 's', dose: num(x.dose), unit: str(x.unit, 12), time: time(x.time) })).filter(x => /^[\w-]+$/.test(x.id));
+  b.stack = arr(o.stack).map(x => ({ id: str(x.id, 80), name: str(x.name), parent: str(x.parent, 80), kind: ['d', 'p'].includes(x.kind) ? x.kind : 's', dose: num(x.dose), unit: str(x.unit, 12), time: time(x.time), every: [0, 2, 3, 7, 14].includes(x.every) ? x.every : 1, cycle: x.cycle && isDate(x.cycle.start) && num(x.cycle.on) >= 1 ? { start: x.cycle.start, on: Math.min(730, Math.round(num(x.cycle.on))), off: Math.max(0, Math.min(730, Math.round(num(x.cycle.off) || 0))) } : null })).filter(x => /^[\w-]+$/.test(x.id));
   b.habits = arr(o.habits).filter(x => /^[\w-]+$/.test(x.id)).map(x => ({ id: x.id, name: str(x.name, 80) }));
   b.weekly = arr(o.weekly).filter(x => /^[\w-]+$/.test(x.id)).map(x => ({ id: x.id, name: str(x.name, 80), times: Math.max(1, Math.min(7, Math.round(num(x.times) || 1))) }));
   b.avoid = arr(o.avoid).filter(x => /^[\w-]+$/.test(x.id)).map(x => ({ id: x.id, name: str(x.name, 80) }));
@@ -122,6 +122,22 @@ export const atTime = t => { const m = mins(t); return m == null ? '' : new Date
 export const todoPct = k => { const v = todosOn(k); return v.length ? v.reduce((a, t) => a + pctAt(t, k), 0) / v.length : null; };
 export function setTodo(t, k, v) { t.p[k] = v; if (v >= 100) for (const d in t.p) if (d > k) delete t.p[d]; } // finished on a past day means finished since
 export function dropTodo(t, k) { if (t.from >= k) db.todos.splice(db.todos.indexOf(t), 1); else t.gone = k; } // earlier days keep it
+
+// Where a supplement is in its cycle on day k. With no weeks off, the cycle simply ends and asks for a review.
+export function cycleOn(x, k) {
+  const c = x.cycle; if (!c) return null; const n = Math.round((dateOf(k) - dateOf(c.start)) / 864e5), len = c.on + c.off, at = c.off ? n % len : n;
+  if (n < 0) return { state: 'before', left: -n }; if (at < c.on) return { state: 'on', day: at + 1, of: c.on, left: c.on - at };
+  return c.off ? { state: 'off', day: at - c.on + 1, of: c.off, left: len - at } : { state: 'done', day: n - c.on + 1 };
+}
+export function takenFor(x, k) {
+  let first = null; for (let q = k, gap = 0; gap < 15; q = shift(q, -1)) { if (db.days[q]?.doses?.some(d => d.id === x.id)) { first = q; gap = 0; } else gap++; }
+  return first ? Math.round((dateOf(k) - dateOf(first)) / 864e5) + 1 : 0;
+}
+// Is it meant to be taken on day k? Anything taken that day counts, whatever the plan says.
+export function due(x, k) {
+  if (!k || day(k).doses.some(d => d.id === x.id)) return true; const c = cycleOn(x, k), every = x.every ?? 1;
+  if ((c && c.state !== 'on') || !every) return false; for (let i = 1; i < every; i++) if (day(shift(k, -i)).doses.some(d => d.id === x.id)) return false; return true;
+}
 
 export const spent = d => d.spent.length ? d.spent.reduce((a, x) => a + x.amount, 0) : null;
 export const spentMonth = k => Object.entries(db.days).reduce((a, [q, d]) => a + (q <= k && q.slice(0, 7) === k.slice(0, 7) ? spent(d) || 0 : 0), 0);

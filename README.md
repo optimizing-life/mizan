@@ -94,13 +94,17 @@ Six prompts. Each box has buttons for a bulleted or numbered list, and Enter car
 
 ## Daily report
 
-The first tab, and the page that opens when you visit. Each report covers the day before plus last night's sleep, sorted into mood, body and chemistry. `js/report.js` works it out from the log every time, so past reports can be reread and follow any corrections. Each finding links to its study and says whether it was tested in people, is only a link, or was seen in mice.
+The first tab, and the page that opens when you visit. Each report covers the day before plus last night's sleep, sorted into mood, body and chemistry. `js/report.js` works it out from the log every time, so past reports can be reread and follow any corrections. Each finding links to its study and says whether it was tested in people, is only a link, or was seen in mice. "Go deeper" adds what the study measured and its limits, from `js/deep.js`. The report also compares yesterday with the two weeks before, sets the best and hardest rated days of the week side by side, and offers up to three things to try.
+
+`js/combos.js` covers the supplements and peptides taken: how they fit with that day's training, sleep, study and caffeine, how they mix with each other, and the best times to take today's.
 
 ## Supplement research
 
 Add supplements from the box in the Log's Body tab or at the top of Supplements.
 
 `js/evidence.js` holds what 25 common supplements do, what they have been studied for, how strong the evidence is, the dose studies used and the upper limit, each linked to PubMed, NIH or the FDA. It is a hand-written summary of those pages, checked in December 2026, and not medical advice.
+
+`js/peptides.js` does the same for 21 peptides, with their FDA status. It gives no dose for unapproved ones, because none has been established. `js/timing.js` holds the best time to take each item and how long studies or health agencies consider safe. Each item in the stack can also have a schedule (`every`, in days) and a cycle (`start`, days `on`, days `off`). Days off don't count against the score.
 
 ## Interaction data
 
