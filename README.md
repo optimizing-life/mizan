@@ -44,6 +44,18 @@ Six themes, one at a time: Plan, Body, Prayer, Study, Productivity, Reflect. Eve
 
 Every item has an Edit button that opens it in place. Changes save when you leave the box or press Done; Escape puts the old values back. Renaming keeps an item's history.
 
+## Did you do this today?
+
+MCAT and school studying, protein, water, sauna, light, steps, caffeine, workouts, spending, habits and tasks each ask Yes or No. The details stay hidden until you say Yes. An unanswered question is counted at the top of its section, so a missed tap never looks like a No.
+
+## Keeping your data
+
+Everything saves to this browser as you go, and habits, goals and lists stay until you remove them. Mizan also keeps a copy for each of the last 30 days you opened it, checks for missing days or items every time it opens, and offers to put them back. Settings shows the result under "Is my data safe?". These copies live in the same browser, so download a backup file every week too.
+
+## Jobs and research
+
+Its own Log tab with a task list for each. The same tasks also appear in the day's to-do list with a label, and Edit can move a task between lists.
+
 ## Dates and times
 
 Tasks and goals take an optional date and time. A task dated ahead waits under Coming up and joins the list on its day. There are no alerts, since the site only runs while it is open.
