@@ -20,7 +20,7 @@ export const clock = m => new Date(2000, 0, 1, 0, Math.round(m)).toLocaleTimeStr
 
 const blank = () => ({
   v: 1, settings: { sleepGoal: 7.5, studyGoal: 4, method: 'NorthAmerica', madhab: 'Shafi', lat: null, lon: null, theme: '', proteinGoal: 100, waterGoal: 2000, waterIn: 'oz', workoutGoal: 30, prayerPoints: true, currency: '$' },
-  stack: [], days: {}, habits: [], weekly: [], todos: [], goals: [], topics: [], wishes: [], avoid: [], rewards: [], weeks: {}, lastBackup: null,
+  stack: [], days: {}, habits: [], weekly: [], todos: [], goals: [], topics: [], wishes: [], queue: [], avoid: [], rewards: [], weeks: {}, lastBackup: null,
 });
 
 export let db, sample = false;
@@ -52,6 +52,7 @@ function clean(o) {
   b.avoid = arr(o.avoid).filter(x => /^[\w-]+$/.test(x.id)).map(x => ({ id: x.id, name: str(x.name, 80) }));
   b.todos = arr(o.todos).filter(x => isDate(x.from) && str(x.text).trim()).map(x => ({ text: str(x.text), from: x.from, gone: isDate(x.gone) ? x.gone : '', p: Object.fromEntries(Object.entries(x.p || {}).filter(([k, v]) => isDate(k) && num(v) != null).map(([k, v]) => [k, Math.max(0, Math.min(100, num(v)))])) }));
   b.goals = arr(o.goals).filter(x => str(x.text).trim()).map(x => ({ text: str(x.text), by: isDate(x.by) ? x.by : '', pct: Math.max(0, Math.min(100, num(x.pct) || 0)), done: isDate(x.done) ? x.done : '' }));
+  b.queue = arr(o.queue).filter(x => str(x.text).trim()).map(x => ({ text: str(x.text), kind: kindOf(x.kind) }));
   b.wishes = arr(o.wishes).filter(x => str(x.text).trim() && Object.hasOwn(WISHES, x.kind)).map(x => ({ text: str(x.text, 120), kind: x.kind, cost: num(x.cost) > 0 ? num(x.cost) : null, got: /^\d{4}-\d\d-\d\d$/.test(x.got) ? x.got : '' }));
   b.topics = arr(o.topics).filter(x => str(x.text).trim() && Object.hasOwn(TOPICS, x.state)).map(x => ({ text: str(x.text, 120), state: x.state }));
   b.rewards = arr(o.rewards).filter(x => num(x.level) > 0).map(x => ({ level: num(x.level), text: str(x.text), claimed: !!x.claimed }));
@@ -60,12 +61,13 @@ function clean(o) {
   for (const [k, d] of Object.entries(o.days)) {
     if (!isDate(k) || !d) continue;
     b.days[k] = {
-      bed: time(d.bed), wake: time(d.wake), quality: num(d.quality), energy: num(d.energy), focus: num(d.focus), mood: num(d.mood), rt: num(d.rt), quran: num(d.quran), caffeine: num(d.caffeine), lastCaf: time(d.lastCaf), fasting: !!d.fasting, note: str(d.note, 20000), win: str(d.win, 2000), hard: str(d.hard, 2000), fear: str(d.fear, 2000), aim: str(d.aim, 2000), next: str(d.next, 2000), protein: num(d.protein), water: num(d.water), steps: num(d.steps), sauna: num(d.sauna), rest: !!d.rest, score: num(d.score),
+      bed: time(d.bed), wake: time(d.wake), quality: num(d.quality), energy: num(d.energy), focus: num(d.focus), mood: num(d.mood), rt: num(d.rt), quran: num(d.quran), caffeine: num(d.caffeine), lastCaf: time(d.lastCaf), fasting: !!d.fasting, note: str(d.note, 20000), made: str(d.made, 5000), learned: str(d.learned, 5000), apply: str(d.apply, 5000), ask: str(d.ask, 5000), win: str(d.win, 2000), hard: str(d.hard, 2000), fear: str(d.fear, 2000), aim: str(d.aim, 2000), next: str(d.next, 2000), protein: num(d.protein), water: num(d.water), steps: num(d.steps), sauna: num(d.sauna), rest: !!d.rest, score: num(d.score),
       workouts: arr(d.workouts).map(x => ({ type: str(x.type, 40), min: num(x.min) || 0, effort: num(x.effort) })), habits: arr(d.habits).filter(x => typeof x === 'string'),
       weekly: arr(d.weekly).filter(x => typeof x === 'string'),
       spent: arr(d.spent).filter(x => num(x.amount) > 0).map(x => ({ amount: num(x.amount), what: str(x.what, 80) })),
       avoid: Object.fromEntries(Object.entries(d.avoid || {}).filter(([id, v]) => /^[\w-]+$/.test(id) && ['yes', 'no'].includes(v))),
       prayers: Object.fromEntries(PRAYERS.filter(p => STATUS[d.prayers?.[p]]).map(p => [p, d.prayers[p]])),
+      reads: arr(d.reads).map(x => ({ kind: kindOf(x.kind), title: str(x.title), min: num(x.min) || 0, notes: str(x.notes, 20000), done: !!x.done })),
       study: arr(d.study).map(x => ({ start: time(x.start), min: num(x.min) || 0, subject: Object.hasOwn(OLD_SUBJECTS, x.subject) ? OLD_SUBJECTS[x.subject] : str(x.subject, 60) })),
       doses: arr(d.doses).filter(x => /^[\w-]+$/.test(x.id)).map(x => ({ id: x.id, name: str(x.name), dose: num(x.dose), unit: str(x.unit, 12), time: time(x.time) })),
     };
@@ -75,7 +77,7 @@ function clean(o) {
 }
 
 export const wrote = d => !!(d.win || d.hard || d.fear || d.next || d.aim || d.note);
-export const emptyDay = () => ({ prayers: {}, study: [], doses: [], workouts: [], habits: [], weekly: [], spent: [], avoid: {} });
+export const emptyDay = () => ({ prayers: {}, study: [], reads: [], doses: [], workouts: [], habits: [], weekly: [], spent: [], avoid: {} });
 export const day = k => db.days[k] || emptyDay();
 export function edit(k, fn) { const d = db.days[k] ||= emptyDay(); fn(d); d.score = hooks.score?.(d, k) ?? null; return save(); }
 export const hooks = {};
@@ -85,6 +87,8 @@ export const vol = ml => db.settings.waterIn === 'oz' ? Math.round(ml / 29.5735)
 // To-do list. A task keeps its percentage for each day it was worked on, so anything under 100 simply
 // turns up again the next day where it was left, and past days still show how far it had got by then.
 export const pctAt = (t, k) => { let b = ''; for (const d in t.p) if (d <= k && d > b) b = d; return b ? t.p[b] : 0; };
+export const KINDS = { article: 'Scientific article', novel: 'Novel', book: 'Non-fiction book', research: 'Research', listen: 'Podcast or talk', course: 'Video or course', other: 'Something else' };
+const kindOf = x => Object.hasOwn(KINDS, x) ? x : 'other';
 export const WISHES = { need: 'Needs', want: 'Wants' };
 export const UNITS = ['mg', 'g', 'mcg', 'IU', 'ml', 'caps', 'CFU'];
 export const todosOn = k => db.todos.filter(t => t.from <= k && !(t.gone && k >= t.gone) && pctAt(t, shift(k, -1)) < 100);
@@ -126,6 +130,7 @@ function makeSample() {
   b.avoid = [{ id: 'a-1', name: 'Scrolling after 10 pm' }, { id: 'a-2', name: 'Energy drinks' }];
   b.todos = [{ text: 'Send the lab application', from: shift(end, -2), gone: '', p: { [shift(end, -2)]: 20, [shift(end, -1)]: 60 } }, { text: 'Book a dentist visit', from: shift(end, -1), gone: '', p: { [end]: 100 } }, { text: 'Outline the biology essay', from: end, gone: '', p: { [end]: 25 } }];
   b.goals = [{ text: 'Run a 10K', by: shift(end, 75), pct: 40, done: '' }, { text: 'Read 12 books this year', by: '', pct: 65, done: '' }, { text: 'Cook at home four nights a week', by: '', pct: 100, done: shift(end, -12) }];
+  b.queue = [{ text: 'How naps affect memory', kind: 'research' }, { text: 'The Alchemist', kind: 'novel' }];
   b.wishes = [{ text: 'Winter shoes', kind: 'need', cost: 80, got: '' }, { text: 'Biology textbook', kind: 'need', cost: 45, got: '' }, { text: 'Noise-cancelling headphones', kind: 'want', cost: 199, got: '' }];
   b.topics = [{ text: 'Enzyme kinetics', state: 'review' }, { text: 'Acids and bases', state: 'hard' }, { text: 'Cell signalling', state: 'good' }];
   let prev = 7.3;
@@ -143,6 +148,9 @@ function makeSample() {
     if (i % 3 === 0) d.weekly.push('w-1'); if (i % 7 === 5) d.weekly.push('w-2');
     if (i % 4 === 3) d.sauna = 15 + (i % 3) * 5;
     d.avoid = { 'a-1': i % 9 === 4 ? 'no' : 'yes', 'a-2': i % 13 === 5 ? 'no' : 'yes' }; if (i % 3 !== 1) d.spent.push({ amount: 6 + (i * 7) % 11 + .5, what: 'Lunch' }); if (i % 7 === 2) d.spent.push({ amount: 38 + (i * 5) % 23, what: 'Groceries' }); if (i === 59) d.spent = [{ amount: 4.75, what: 'Coffee' }, { amount: 12.5, what: 'Lunch' }];
+    if (i === 59 || i === 57) d.reads = [{ kind: 'novel', title: 'The Old Man and the Sea', min: 25 + (59 - i) * 5, notes: i === 57 ? '• He keeps going without any sign it will work\n• Pride costs him, but it also carries him' : '', done: false }];
+    if (i === 54) d.reads = [{ kind: 'article', title: 'Sample article on sleep and memory', min: 40, notes: '1. Sleep after studying helped recall\n2. Small sample, so be careful with it', done: true }];
+    if (i === 58 || i === 52) { d.made = i === 58 ? 'Finished the lab application draft.' : 'Cleared my inbox.'; d.learned = i === 58 ? 'Testing myself beats rereading.' : 'I focus best before noon.'; d.apply = i === 58 ? 'Make ten questions after each chapter.' : 'Put the hardest subject first.'; }
     if (i > 49 && i < 59) { d.win ||= 'Sample win: kept my morning walk.'; d.hard = ['Lost an hour to my phone after lunch.', 'Too tired to focus in the evening.', 'Skipped the gym because of rain.'][i % 3]; d.next = ['Leave the phone in another room.', 'Be in bed by 11.', 'Do the hardest task first.'][i % 3]; d.fear = ['Falling behind on my reading.', 'Speaking up in the meeting.', 'Not hearing back about the lab.'][i % 3]; d.aim = ['Finish the lab application.', 'Three runs this week.', 'Call home more often.'][i % 3]; }
     b.days[k] = d; prev = hrs;
   });

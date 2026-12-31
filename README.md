@@ -38,7 +38,7 @@ Point weights, levels, streak rules and badges are all in `js/game.js`. Points s
 
 ## The log
 
-Five themes, one at a time: Plan, Body, Prayer, Study, Reflect. Everything shows them all. What goes where is in `log()` in `js/app.js`.
+Six themes, one at a time: Plan, Body, Prayer, Study, Productivity, Reflect. Everything shows them all. What goes where is in `log()` in `js/app.js`.
 
 ## Editing
 
@@ -55,6 +55,10 @@ Bigger goals sit on today's page with a percentage and an optional target date. 
 ## Wants and needs
 
 Two lists on today's page, each item with an optional price. Ticking one moves it to Got. It is not added to Money spent.
+
+## Productivity
+
+Log articles, books, research, podcasts and courses with minutes and key takeaways. Unfinished titles come back as one-tap buttons for 30 days. Past takeaways are searchable. None of it earns points.
 
 ## Weekly habits
 
