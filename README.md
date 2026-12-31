@@ -98,6 +98,8 @@ The first tab, and the page that opens when you visit. Each report covers the da
 
 `js/combos.js` covers the supplements and peptides taken: how they fit with that day's training, sleep, study and caffeine, how they mix with each other, and the best times to take today's.
 
+The second view on the tab, `#report/supplements`, covers the whole stack: what needs attention, when to take each item, a page of detail on each one with its last 30 days, and how they fit with habits and with each other.
+
 ## Supplement research
 
 Add supplements from the box in the Log's Body tab or at the top of Supplements.

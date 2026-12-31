@@ -72,6 +72,13 @@ export function combos(k, y, d, t) {
   return out;
 }
 
+// The same findings over many days: how often each came up, with the latest one's details.
+export function habits(ks) {
+  const seen = { phys: new Map(), mind: new Map() };
+  for (const k of [...ks].reverse()) { const y = S.shift(k, -1), c = combos(k, y, S.day(y), S.day(k)); for (const g of ['phys', 'mind']) for (const x of c[g]) { const had = seen[g].get(x.head); if (had) had.days++; else seen[g].set(x.head, { ...x, days: 1 }); } }
+  const order = { warn: 0, good: 1, flat: 2 }, list = m => [...m.values()].sort((a, b) => order[a.tone] - order[b.tone] || b.days - a.days);
+  return { phys: list(seen.phys), mind: list(seen.mind) };
+}
 // Today's list in the order to take it, with the best time for each.
 export function plan(k) {
   const u = T.usual(k), slots = Object.keys(T.SLOTS);

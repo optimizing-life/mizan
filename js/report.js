@@ -133,14 +133,19 @@ const PAIRS = [
   ['got 30 minutes of light or more', d => d.light == null ? null : d.light >= 30, ['mood', 'energy']],
   ['walked 7,000 steps or more', d => d.steps == null ? null : d.steps >= 7000, ['mood', 'energy']],
 ];
+// Average rating on days with something against days without it. Null until there are a week of each.
+export function split(ks, has, rate) {
+  const yes = [], no = []; ks.forEach(q => { const d = S.day(q), h = has(d); if (d[rate] != null && h != null) (h ? yes : no).push(d[rate]); });
+  if (yes.length < 7 || no.length < 7) return null;
+  const a = S.mean(yes), b = S.mean(no), gap = a - b, noise = Math.sqrt(S.sd(yes) ** 2 / yes.length + S.sd(no) ** 2 / no.length); // clear only when the gap is well past day-to-day noise
+  return { rate, a, b, n: yes.length, m: no.length, gap, clear: Math.abs(gap) >= .3 && Math.abs(gap) >= 2 * noise };
+}
+export const tookOn = x => d => d.doses.some(y => y.id === x.id) ? true : d.doses.length || d.asked['s-' + x.id] === 'no' ? false : null;
 function own(k) {
   const ks = S.range(k, 60).filter(q => S.db.days[q]);
-  const mine = S.db.stack.map(x => ['took ' + x.name, d => d.doses.some(y => y.id === x.id) ? true : d.doses.length || d.asked['s-' + x.id] === 'no' ? false : null, ['mood', 'focus', 'energy']]);
+  const mine = S.db.stack.map(x => ['took ' + x.name, tookOn(x), ['mood', 'focus', 'energy']]);
   return [...PAIRS, ...mine].flatMap(([name, has, rates]) => rates.map(r => {
-    const yes = [], no = []; ks.forEach(q => { const d = S.day(q), h = has(d); if (d[r] != null && h != null) (h ? yes : no).push(d[r]); });
-    if (yes.length < 7 || no.length < 7) return null;
-    const a = S.mean(yes), b = S.mean(no), gap = a - b, noise = Math.sqrt(S.sd(yes) ** 2 / yes.length + S.sd(no) ** 2 / no.length); // shown only when the gap is well clear of day-to-day noise
-    return Math.abs(gap) < .3 || Math.abs(gap) < 2 * noise ? null : { name, rate: r, a, b, n: yes.length, m: no.length, gap };
+    const c = split(ks, has, r); return c?.clear ? { name, ...c } : null;
   })).filter(Boolean).sort((a, b) => Math.abs(b.gap) - Math.abs(a.gap)).slice(0, 3);
 }
 export const has = k => !!S.db.days[S.shift(k, -1)] || S.sleepHours(S.day(k)) != null;
