@@ -1,5 +1,6 @@
 // Peptides: what is known, how well it was tested in people, and where each one stands with the FDA.
 // No doses are given for unapproved peptides, because none has been established. Checked in December 2026.
+import { EXP, PLACE, GROUPS } from './experimental.js';
 const FDA = 'https://www.fda.gov/drugs/human-drug-compounding/certain-bulk-drug-substances-use-compounding-may-present-significant-safety-risks';
 const HHS = 'https://www.raps.org/resource/hhs-will-permit-compounding-of-six-peptides-ahead-of-formal-rulemaking.html', SPORT = 'https://www.usada.org/spirit-of-sport/athlete-advisory-2027-prohibited-list/';
 export const label = id => `https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=${id}`;
@@ -51,8 +52,12 @@ export const P = {
   'x-p-melanotan-ii': { status: NO, does: 'Acts on the receptors that darken skin.',
     uses: [['Tanning', 'untested', 'Unsafe. See the warning below.', FDA, 2026]], ...none, care: 'Case reports describe melanoma, brain swelling and dangerous overstimulation after use. Please do not use it.', careSrc: FDA },
 };
-for (const x of Object.values(P)) { x.pep = true; if (x !== P.C3885068 && x !== P.C1456408 && x !== P['x-p-tirzepatide'] && x !== P['x-p-bremelanotide']) x.sport = SPORT; x.statusSrc = x.status === SIX ? HHS : x.careSrc?.startsWith('https') ? x.careSrc : ''; }
+for (const { id, name, alt, ...x } of EXP) P[id] = x;
+for (const x of Object.values(P)) { x.pep = true; if (x !== P.C3885068 && x !== P.C1456408 && x !== P['x-p-tirzepatide'] && x !== P['x-p-bremelanotide'] && x.group !== 'skin') x.sport = SPORT; x.statusSrc ||= x.status === SIX ? HHS : x.careSrc?.startsWith('https') ? x.careSrc : ''; }
 export const isPeptide = x => !!(P[x.id] || P[x.parent]);
 // Entries the library lacks, and extra names for the ones it has.
-export const NEW = [['x-p-tirzepatide', 'Tirzepatide', 'Mounjaro|Zepbound|GLP-1'], ['x-p-retatrutide', 'Retatrutide', 'GLP-1'], ['x-p-bpc-157', 'BPC-157', 'Body protection compound|BPC 157|bpc157'], ['x-p-tb-500', 'TB-500', 'Thymosin beta-4 fragment|TB500|TB 500|TB4'], ['x-p-ghk-cu', 'GHK-Cu', 'Copper peptide|GHK'], ['x-p-cjc-1295', 'CJC-1295', 'CJC 1295|Mod GRF'], ['x-p-ipamorelin', 'Ipamorelin', ''], ['x-p-sermorelin', 'Sermorelin', 'GHRH 1-29'], ['x-p-tesamorelin', 'Tesamorelin', 'Egrifta'], ['x-p-aod-9604', 'AOD-9604', 'AOD9604'], ['x-p-mots-c', 'MOTS-c', 'MOTSc'], ['x-p-semax', 'Semax', ''], ['x-p-selank', 'Selank', ''], ['x-p-epitalon', 'Epitalon', 'Epithalon'], ['x-p-kpv', 'KPV', ''], ['x-p-dsip', 'DSIP', 'Delta sleep-inducing peptide|Emideltide'], ['x-p-bremelanotide', 'Bremelanotide', 'PT-141|PT 141|Vyleesi'], ['x-p-melanotan-ii', 'Melanotan II', 'Melanotan 2|MT-2']];
-export const ALSO = { C3885068: 'Wegovy|Rybelsus|GLP-1', C1456408: 'GLP-1', C0076612: 'Thymosin alpha-1|TA1' };
+export const NEW = [['x-p-tirzepatide', 'Tirzepatide', 'Mounjaro|Zepbound|GLP-1'], ['x-p-retatrutide', 'Retatrutide', 'GLP-1'], ['x-p-bpc-157', 'BPC-157', 'Body protection compound|BPC 157|bpc157'], ['x-p-tb-500', 'TB-500', 'Thymosin beta-4 fragment|TB500|TB 500|TB4'], ['x-p-ghk-cu', 'GHK-Cu', 'Copper peptide|GHK'], ['x-p-cjc-1295', 'CJC-1295', 'CJC 1295|Mod GRF'], ['x-p-ipamorelin', 'Ipamorelin', ''], ['x-p-sermorelin', 'Sermorelin', 'GHRH 1-29'], ['x-p-tesamorelin', 'Tesamorelin', 'Egrifta'], ['x-p-aod-9604', 'AOD-9604', 'AOD9604'], ['x-p-mots-c', 'MOTS-c', 'MOTSc'], ['x-p-semax', 'Semax', ''], ['x-p-selank', 'Selank', ''], ['x-p-epitalon', 'Epitalon', 'Epithalon'], ['x-p-kpv', 'KPV', ''], ['x-p-dsip', 'DSIP', 'Delta sleep-inducing peptide|Emideltide'], ['x-p-bremelanotide', 'Bremelanotide', 'PT-141|PT 141|Vyleesi'], ['x-p-melanotan-ii', 'Melanotan II', 'Melanotan 2|MT-2'], ...EXP.filter(x => x.id.startsWith('x-p-')).map(x => [x.id, x.name, x.alt])];
+export const ALSO = { C3885068: 'Wegovy|Rybelsus|GLP-1', C1456408: 'GLP-1', C0076612: 'Thymosin alpha-1|TA1', C0966140: 'Davunetide|NAP', C0030095: 'Oxytocin nasal spray' };
+// Everything experimental, sorted into groups with the best-tested first.
+const RANK = ['good', 'some', 'early', 'none', 'untested'], best = id => Math.min(...P[id].uses.map(u => RANK.indexOf(u[1])));
+export const LAB = Object.keys(GROUPS).map(g => [g, [...Object.keys(PLACE).filter(id => PLACE[id] === g), ...EXP.filter(x => x.group === g).map(x => x.id)].sort((a, b) => best(a) - best(b))]);

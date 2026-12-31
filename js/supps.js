@@ -1,9 +1,10 @@
 // Two layers: a short list of rules taken from NIH pages, and sentences mined from PubMed by SUPP.AI.
 import { NEW, ALSO, isPeptide } from './peptides.js';
+import { GLP_NEW, GHRELIN } from './experimental.js';
 const ODS = n => `https://ods.od.nih.gov/factsheets/${n}-HealthProfessional/`;
 const I = { zn: ['C2346521'], fe: ['C0376520'], mg: ['C0024467'], cu: ['C0009968'], ca: ['C3540037'], vc: ['C2349136'], levo: ['C0040165'], bis: ['C0102118', 'C0771311'], abx: ['C0008809', 'C0282386', 'C0013090', 'C0039644'], ash: ['C2698186'], benzo: ['C0012010', 'C0002333'], sjw: ['C0813171'],
   ssri: ['C0074393', 'C0016365', 'C1099456', 'C0008845', 'C0070122'], sjwd: ['C0043031', 'C0012265', 'C0010592', 'C0376637', 'C0015011', 'C0012010', 'C0002333'], warf: ['C0043031'], o3: ['C0015689'], ve: ['C0042874'], vk: ['C0042878'], mel: ['C0025219'], th: ['C0076380'], caf: ['C0006644'],
-  glp: ['C3885068', 'x-p-tirzepatide', 'C1456408', 'x-p-retatrutide', 'C0167117'], tirz: ['x-p-tirzepatide'], sema: ['C3885068'], ins: ['C0021641', 'C0537270', 'C0795635', 'C0293359', 'C3491971', 'C0907402'], ber: ['C0005117'], ghrh: ['x-p-cjc-1295', 'x-p-sermorelin', 'x-p-tesamorelin'], ipa: ['x-p-ipamorelin'], mt: ['x-p-melanotan-ii'], brem: ['x-p-bremelanotide'] };
+  glp: ['C3885068', 'x-p-tirzepatide', 'C1456408', 'x-p-retatrutide', 'C0167117', ...GLP_NEW], tirz: ['x-p-tirzepatide'], sema: ['C3885068'], ins: ['C0021641', 'C0537270', 'C0795635', 'C0293359', 'C3491971', 'C0907402'], ber: ['C0005117'], ghrh: ['x-p-cjc-1295', 'x-p-sermorelin', 'x-p-tesamorelin'], ipa: ['x-p-ipamorelin', ...GHRELIN], mt: ['x-p-melanotan-ii', 'x-p-melanotan-i'], igf: ['x-p-igf-1-lr3', 'C0904505'], amy: ['x-p-cagrilintide', 'x-p-eloralintide', 'x-p-petrelintide'], brem: ['x-p-bremelanotide'] };
 const DM = id => `https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=${id}`;
 // level: avoid = talk to a clinician first, space = separate the doses, help = works together. gap is in minutes. min = only matters from this many mg.
 export const RULES = [
@@ -23,6 +24,9 @@ export const RULES = [
   { a: 'ber', b: 'ins', level: 'avoid', text: 'Both lower blood sugar, so it could drop too low. Ask your prescriber before combining them.', src: 'https://pubmed.ncbi.nlm.nih.gov/36467075/' },
   { a: 'ghrh', b: 'ipa', level: 'avoid', text: 'Both push out growth hormone. The pair is popular, but we found no human trial showing it is safe or works better.', src: 'https://pubmed.ncbi.nlm.nih.gov/42160466/' },
   { a: 'ghrh', b: 'ghrh', level: 'avoid', text: 'Both send the same growth hormone signal. Long-term effects of high IGF-1 are unknown.', src: DM('3d783378-b02d-4f19-99dd-0fc91a042224') },
+  { a: 'ipa', b: 'ipa', level: 'avoid', text: 'Both copy the same growth hormone signal. In one study the response faded with steady use of just one.', src: 'https://pubmed.ncbi.nlm.nih.gov/9589671/' },
+  { a: 'igf', b: 'ins', level: 'avoid', text: 'IGF-1 can lower blood sugar like insulin does, so together it could drop too low. Speak to your prescriber.', src: 'https://pubmed.ncbi.nlm.nih.gov/19198769/' },
+  { a: 'amy', b: 'amy', level: 'avoid', text: 'Both copy the same fullness hormone, and nausea is common with each. The pair has not been tested.', src: 'https://pubmed.ncbi.nlm.nih.gov/41207310/' },
   { a: 'mt', b: 'brem', level: 'avoid', text: 'Both act on the same receptors, and bremelanotide raises blood pressure. Do not combine them.', src: DM('f1d0c1b5-2f39-4bad-a6a4-0066e3ad5dcf') },
   { a: 'fe', b: 'levo', level: 'space', gap: 240, text: 'Iron can make levothyroxine work less well. Labels advise at least 4 hours between them.', src: ODS('Iron') },
   { a: 'ca', b: 'levo', level: 'space', gap: 240, text: 'Calcium carbonate can block levothyroxine absorption. The label advises at least 4 hours between them.', src: ODS('Calcium') },

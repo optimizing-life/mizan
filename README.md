@@ -84,6 +84,10 @@ Log articles, books, research, podcasts and courses with minutes and key takeawa
 
 Each has a target number of days, counted Monday to Sunday. They earn no points.
 
+## Studied habits
+
+The Habits tab lists 20 lifestyle habits from `js/habits.js`, grouped by sleep, focus, body, mood and long-term health. Each has steps, what the research found, how strong it is and a link to the study. Track adds it to your daily or weekly habits, where you mark it Yes or No. Stop keeps the days already marked.
+
 ## Study topics
 
 Three lists on today's page: need to review, struggling with, doing well in. A topic stays put until you move or remove it.
@@ -107,6 +111,10 @@ Add supplements from the box in the Log's Body tab or at the top of Supplements.
 `js/evidence.js` holds what 25 common supplements do, what they have been studied for, how strong the evidence is, the dose studies used and the upper limit, each linked to PubMed, NIH or the FDA. It is a hand-written summary of those pages, checked in December 2026, and not medical advice.
 
 `js/peptides.js` does the same for 21 peptides, with their FDA status. It gives no dose for unapproved ones, because none has been established. `js/timing.js` holds the best time to take each item and how long studies or health agencies consider safe. Each item in the stack can also have a schedule (`every`, in days) and a cycle (`start`, days `on`, days `off`). Days off don't count against the score.
+
+### Experimental peptides
+
+`js/experimental.js` lists peptides without full FDA approval, grouped by purpose, with one or two sourced findings each. No doses are given. Approval status was checked in December 2026 and needs rechecking, since several are in late trials.
 
 ## Interaction data
 

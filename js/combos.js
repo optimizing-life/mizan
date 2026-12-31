@@ -4,7 +4,8 @@ import * as V from './evidence.js';
 import * as T from './timing.js';
 import { rulesFor } from './supps.js';
 import { isPeptide } from './peptides.js';
-const GLP = ['C3885068', 'x-p-tirzepatide', 'C1456408', 'x-p-retatrutide'], GH = ['x-p-cjc-1295', 'x-p-ipamorelin', 'x-p-sermorelin', 'x-p-tesamorelin'], REPAIR = ['x-p-bpc-157', 'x-p-tb-500'];
+import { GLP_NEW, GHRELIN } from './experimental.js';
+const GLP = ['C3885068', 'x-p-tirzepatide', 'C1456408', 'x-p-retatrutide', ...GLP_NEW], GH = ['x-p-cjc-1295', 'x-p-ipamorelin', 'x-p-sermorelin', 'x-p-tesamorelin', ...GHRELIN], REPAIR = ['x-p-bpc-157', 'x-p-tb-500', 'x-p-tb4'];
 const mg = x => x.dose == null ? null : x.unit === 'g' ? x.dose * 1000 : x.unit === 'mg' ? x.dose : x.unit === 'mcg' ? x.dose / 1000 : null;
 const hm = v => { const m = Math.round(v * 60); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}`; };
 

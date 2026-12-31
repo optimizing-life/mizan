@@ -7,7 +7,9 @@ import * as V from './evidence.js';
 import * as N from './report.js';
 import * as T from './timing.js';
 import { plan, habits } from './combos.js';
-import { isPeptide } from './peptides.js';
+import { isPeptide, LAB, P as PEP } from './peptides.js';
+import { GROUPS } from './experimental.js';
+import * as H from './habits.js';
 S.hooks.score = G.liveScore;
 import { Coordinates, CalculationMethod, PrayerTimes, Madhab } from '../vendor/adhan.js';
 
@@ -421,7 +423,32 @@ function foodSection(k, set) {
 }
 function habitsSection(k, set) {
   const hb = h('div', { id: 'g-habits' }), paintH = () => { put(hb, S.db.habits.map(x => h('div', { class: 'item' }, grip(x.name, x, f => set(() => f(S.db.habits)), paintH), h('div', { class: 'grow' }, x.name), yesNo(x.name, S.day(k).habits.includes(x.id) ? 'yes' : S.day(k).asked[x.id] === 'no' ? 'no' : '', to => { mark(set, 'habits', x.id, to); paintH(); }), acts(edit(x.name, [nameBox('Daily habit', x.name, v => set(() => { x.name = v; }))], paintH), cross(`Stop tracking ${x.name}`, () => { S.db.habits = S.db.habits.filter(y => y !== x); set(() => {}); paintH(); })))), adder('Add habit', [h('input', { name: 'habit', maxlength: 80, autocomplete: 'off', 'aria-label': 'New daily habit', placeholder: 'Call family, read 10 pages' })], v => { const name = v.habit.trim(); if (!name) return false; S.db.habits.push({ id: newId('h'), name }); set(() => {}); paintH(); })); }; paintH();
-  return h('section', { class: 'logsec', style: '--c:var(--mind)' }, h('h2', {}, 'Your habits'), h('div', {}, h('h3', {}, `Did you do these ${onDay(k)}?`), hb), weeklyHabits(k, set));
+  return h('section', { class: 'logsec', style: '--c:var(--mind)' }, h('h2', {}, 'Your habits'), h('div', {}, h('h3', {}, `Did you do these ${onDay(k)}?`), hb), weeklyHabits(k, set), location.hash.startsWith('#habits') ? null : h('p', { class: 'small' }, h('a', { href: '#habits' }, 'Pick from 20 studied habits')));
+}
+// The Habits tab: your own habits to tick off, then the studied ones to choose from.
+let habitGoal = 'all';
+function habitsPage() {
+  const k = S.today(), mine = h('div', { class: 'myhabits' }), lib = h('div', {}), chips = h('div', { class: 'chips', role: 'group', 'aria-label': 'Show habits for' }), set = fn => { commit(k, fn); paintLib(); };
+  const paintMine = () => put(mine, habitsSection(k, set)), tracked = x => S.db[H.listOf(x)].some(y => y.id === H.idOf(x));
+  const past = x => {
+    const id = H.idOf(x), did = d => d[H.listOf(x)].includes(id) ? true : d.asked[id] === 'no' ? false : null, ks = S.range(k, 30), on = ks.map(q => did(S.day(q))), n = on.filter(Boolean).length, clear = ['mood', 'focus', 'energy'].map(z => N.split(S.range(k, 60).filter(q => S.db.days[q]), did, z)).filter(z => z?.clear);
+    return h('div', { class: 'hpast' }, h('div', { class: 'taken30', role: 'img', 'aria-label': `Done on ${plural(n, 'day')} of the last 30` }, on.map(v => h('i', { class: v ? 'on' : v === false ? 'miss' : '' }))), h('p', { class: 'small muted' }, n ? `Done on ${plural(n, 'day')} of the last 30. ` : 'Mark it Yes or No each day to fill this in. ', clear.map(z => `${cap1(z.rate)} averaged ${n1(z.a)} of 5 on days you did it and ${n1(z.b)} on days you didn’t. `).join('')));
+  };
+  const card = x => {
+    const has = tracked(x), often = x.times === 7 ? 'Every day' : `${x.times} times a week`;
+    return h('article', { class: 'habit' + (has ? ' on' : '') }, h('header', {}, h('div', {}, h('h4', {}, x.name), h('p', { class: 'small muted' }, often)), h('button', { type: 'button', class: has ? 'quiet' : '', 'data-habit': x.id, 'aria-label': `${has ? 'Stop tracking' : 'Track'} ${x.name}`, onclick: () => {
+      const l = S.db[H.listOf(x)], id = H.idOf(x); if (has) l.splice(l.findIndex(y => y.id === id), 1); else l.push(x.times === 7 ? { id, name: x.name } : { id, name: x.name, times: x.times });
+      set(() => {}); paintMine(); lib.querySelector(`[data-habit=${x.id}]`)?.focus(); toast(has ? 'Removed. Days you already marked are kept.' : 'Added to your habits. It’s in your log every day.'); } }, has ? 'Stop' : 'Track')),
+      h('p', {}, x.how), h('p', { class: 'muted' }, x.found), h('p', { class: 'src small' }, strength(x.strength), h('span', {}, x.kind === 'test' ? 'Tested in experiments' : 'A link, not proof'), srcOf(x.src, x.year)), has ? past(x) : null);
+  };
+  const paintLib = () => {
+    put(chips, [['all', 'All'], ...Object.entries(H.GOALS)].map(([g, t]) => h('button', { type: 'button', class: 'chip', 'aria-pressed': String(habitGoal === g), onclick: () => { habitGoal = g; paintLib(); chips.querySelector('[aria-pressed=true]').focus(); } }, t)));
+    const group = (g, l) => h('section', { class: 'hgroup' }, h('h3', {}, H.GOALS[g]), h('div', { class: 'habits' }, l.map(card)));
+    put(lib, habitGoal === 'all' ? Object.keys(H.GOALS).map(g => group(g, H.LIB.filter(x => x.goals[0] === g))) : group(habitGoal, H.LIB.filter(x => x.goals.includes(habitGoal))));
+  };
+  paintMine(); paintLib();
+  return h('div', { class: 'wrap page' }, h('h1', {}, 'Lifestyle habits'), h('p', { class: 'muted lead' }, 'Habits with research behind them for sleep, thinking, performance, mood and health. Start with one or two, and add more once they stick.'), mine,
+    h('section', { class: 'block' }, h('h2', {}, 'Studied habits'), chips, lib, h('p', { class: 'muted small about' }, 'The studies describe groups of people, so your results may differ. The steps are a practical starting point, not medical advice. If you have a health condition, ask your doctor before changing how you exercise or eat.')));
 }
 function progress() {
   const g = G.summary(), bs = G.badges(), won = bs.filter(b => b.won), next = bs.filter(b => !b.won).sort((a, b) => b.have / b.goal - a.have / a.goal), ks = S.range(S.today(), innerWidth < 560 ? 56 : 112), first = G.monday(ks[0]), cal = []; for (let k = first; k <= S.today(); k = S.shift(k, 1)) cal.push(k);
@@ -600,7 +627,7 @@ function cycleBox(s0, after) {
   };
   paint(); return box;
 }
-const statusOf = a => a?.pep ? h('p', { class: 'small' }, h('strong', {}, 'Peptide. '), a.status, ' ', a.statusSrc ? lnk(a.statusSrc, 'Source') : null, a.sport ? [' Anti-doping rules restrict many peptides, so check first if you compete. ', lnk(a.sport, 'USADA')] : null) : null;
+const statusOf = a => a?.pep ? h('p', { class: 'small' }, /Not a peptide/.test(a.status) ? null : h('strong', {}, 'Peptide. '), a.status, ' ', a.statusSrc ? lnk(a.statusSrc, 'Source') : null, a.sport ? [' Anti-doping rules restrict many peptides, so check first if you compete. ', lnk(a.sport, 'USADA')] : null) : null;
 // The studied dose as a band, the upper limit as a line, and your own dose as a dot.
 function doseBar(x, r = V.rate(x)) {
   if (!r) return null; const { d, v, max } = r, top = Math.max(v || 0, max || 0, (d.hi ?? d.lo * 2.5) * 1.25) * 1.06, at = n => Math.min(100, 100 * n / top), hi = d.hi ?? top;
@@ -613,6 +640,16 @@ const doseFacts = (a, x) => { const d = a.dose, r = x && V.rate(x); return h('di
 const careOf = a => h('p', { class: 'small care' }, h('strong', {}, 'Take care: '), a.care, a.careSrc ? [' ', lnk(a.careSrc, 'Source')] : null);
 function supplements(id) {
   const el = h('div', { class: 'wrap page' }, h('h1', {}, 'Supplements'), h('p', { class: 'empty' }, 'Loading the library')); X.loadIndex().then(ix => { if (el.isConnected || !main.children.length) put(el, ...(id && X.entry(id) ? detail(X.entry(id)) : stackAndLibrary(ix))); }).catch(e => put(el, h('h1', {}, 'Supplements'), h('p', { class: 'empty' }, `${e.message} Check your connection and reload.`))); return el;
+}
+// Experimental peptides: one line each, opening to the research.
+let labGroup = 'all';
+function labSection(after) {
+  const chips = h('div', { class: 'chips', role: 'group', 'aria-label': 'Show peptides for' }), box = h('div', {}), total = LAB.reduce((n, [, l]) => n + l.length, 0), top = a => ['good', 'some', 'early', 'none', 'untested'].find(s => a.uses.some(u => u[1] === s));
+  const row = id => { const a = PEP[id], e = X.entry(id), t = T.timing(e), have = () => S.db.stack.some(x => x.id === id), btn = h('button', { type: 'button', class: 'quiet', 'aria-label': `Add ${e.name} to your stack`, disabled: have(), onclick: () => { addStack(e); btn.disabled = true; btn.textContent = 'In your stack'; after(); } }, have() ? 'In your stack' : 'Add to my stack');
+    return h('details', { class: 'lab' }, h('summary', {}, h('span', { class: 'grow' }, h('strong', {}, id === 'C0966140' ? 'Davunetide' : e.name), h('small', {}, a.does)), h('span', { class: 'proof' }, strength(top(a)), h('small', {}, a.uses.find(u => u[1] === top(a))[0]))), h('div', { class: 'labin' }, statusOf(a), usesOf(a), h('p', { class: 'small muted' }, a.doseText, ' ', srcOf(a.doseSrc)), careOf(a), h('div', { class: 'row' }, btn, h('a', { href: '#supplements/' + id }, 'Full page'), lnk('https://pubmed.ncbi.nlm.nih.gov/?term=' + encodeURIComponent(e.name), 'More on PubMed')))); };
+  const paint = () => { put(chips, [['all', `All ${total}`], ...Object.entries(GROUPS)].map(([g, t]) => h('button', { type: 'button', class: 'chip', 'aria-pressed': String(labGroup === g), onclick: () => { labGroup = g; paint(); chips.querySelector('[aria-pressed=true]').focus(); } }, t)));
+    put(box, LAB.filter(([g]) => labGroup === 'all' || g === labGroup).map(([g, l]) => h('div', { class: 'labgroup' }, h('h3', {}, GROUPS[g]), l.map(row)))); }; paint();
+  return h('section', { class: 'block', id: 'experimental' }, h('h2', {}, 'Experimental peptides'), h('p', { class: 'muted', style: 'margin:8px 0 16px;max-width:75ch' }, 'Peptides without full FDA approval, and what research exists on each. A few are approved for one narrow use. The bars rate the best-tested use, named beneath them, which may not be the reason people buy it. Vials sold online are not checked for dose or purity, so talk with a doctor first.'), chips, box);
 }
 const openCards = new Set(); // research panels left open
 function stackAndLibrary(ix) {
@@ -643,6 +680,7 @@ function stackAndLibrary(ix) {
   paint(); list();
   return [h('h1', {}, 'Supplements'), h('p', {}, 'What each one does, how strong the research is, and how your dose compares with the studies. Studied doses are not a prescription, so ask a doctor or pharmacist before changing yours.'),
     h('section', { class: 'block', style: 'margin-top:34px' }, h('h2', {}, 'Your stack'), suppFinder(() => { paint(); list(); }), st), h('section', { class: 'block' }, h('h2', {}, 'Interactions in your stack'), chk),
+    labSection(() => { paint(); list(); }),
     h('section', { class: 'block' }, h('h2', {}, 'Library'), h('p', { class: 'muted', style: 'margin:8px 0 16px' }, `${m.supplements.toLocaleString()} supplements and nutrients, ${m.drugs.toLocaleString()} medicines and other compounds, ${m.pairs.toLocaleString()} interaction pairs. Papers run to ${m.latestYear}. No list covers every product sold.`), h('div', { class: 'row' }, h('label', { style: 'flex:3 1 240px' }, h('span', {}, 'Search by name or brand'), h('input', { type: 'search', value: q, placeholder: 'Magnesium, kalonji, Zoloft', oninput: e => { q = e.target.value; show = 25; list(); } })), h('label', { style: 'max-width:200px' }, h('span', {}, 'Show'), h('select', { value: kindF, onchange: e => { kindF = e.target.value; list(); } }, h('option', { value: '' }, 'Everything'), h('option', { value: 's' }, 'Supplements'), h('option', { value: 'p' }, 'Peptides'), h('option', { value: 'd' }, 'Medicines')))), res),
     h('p', { class: 'small muted', style: 'margin-top:40px' }, 'Mined records: Wang and others, SUPP.AI, ACL 2020. ', lnk('https://aclanthology.org/2020.acl-demos.41', 'Paper'), '. On a 500-sentence test the authors report 82% precision and 58% recall, so expect false alarms and misses.')];
 }
@@ -736,7 +774,7 @@ function settings() {
 }
 
 /* ---------- shell ---------- */
-const PAGES = { report: ['Report', report], overview: ['Overview', overview], log: ['Log', log], progress: ['Progress', progress], trends: ['Trends', trends], supplements: ['Supplements', supplements], prayer: ['Prayer', prayer], records: ['Records', records], settings: ['Settings', settings] };
+const PAGES = { report: ['Report', report], overview: ['Overview', overview], log: ['Log', log], progress: ['Progress', progress], trends: ['Trends', trends], habits: ['Habits', habitsPage], supplements: ['Supplements', supplements], prayer: ['Prayer', prayer], records: ['Records', records], settings: ['Settings', settings] };
 function theme() { const t = S.db.settings.theme || (matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light'); document.documentElement.dataset.theme = t; }
 function banner() {
   const n = Object.keys(S.db.days).length, stale = !S.sample && n >= 7 && (!S.db.lastBackup || S.db.lastBackup < S.shift(S.today(), -7));
