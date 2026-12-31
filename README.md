@@ -36,6 +36,10 @@ Settings, Pages, Deploy from a branch, `main`, `/ (root)`.
 
 Point weights, levels, streak rules and badges are all in `js/game.js`. Points stop at the goal. A day counts towards the streak at 60 points, and one missed day in any seven is forgiven.
 
+## The log
+
+Five themes, one at a time: Plan, Body, Prayer, Study, Reflect. Everything shows them all. What goes where is in `log()` in `js/app.js`.
+
 ## To-do list
 
 Each task has a percentage. Anything under 100 shows up again the next day where you left it, and past days keep the figure they ended on. Only progress made that day earns points.

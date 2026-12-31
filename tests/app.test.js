@@ -5,7 +5,7 @@ const c=await b.newContext({viewport:{width:1200,height:900},timezoneId:'America
 p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>m.type()==='error'&&errs.push(m.text()));p.on('request',r=>{if(!r.url().startsWith(U)&&!/^(blob:|data:)/.test(r.url()))ext.push(r.url())});p.on('dialog',d=>d.accept());
 const go=async h=>{await p.goto(U+'#'+h);await p.waitForTimeout(250)},db=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('mizan.v1')));
 await go('overview');ok('sample not saved',await db()===null);console.log('  headline:',await p.textContent('h1'));
-await p.click('text=Start my own log');await p.waitForTimeout(200);ok('starts empty',Object.keys((await db()).days).length===0);
+await p.click('text=Start my own log');await p.waitForTimeout(200);await p.click('.tabs >> text=Everything');await p.waitForTimeout(200);ok('starts empty',Object.keys((await db()).days).length===0);
 if(PART==='a'){for(const r of ['overview','trends','prayer','records','settings','log']){await go(r);ok('empty '+r,(await p.textContent('main')).length>30&&!/NaN|undefined|Infinity|\[object/.test(await p.textContent('main')))}
 const time=async(l,v)=>{await p.getByLabel(l,{exact:true}).fill(v);await p.getByLabel(l,{exact:true}).blur()};
 await time('In bed','23:30');await time('Woke up','06:30');await p.click('.scale:has-text("Focus") button:has-text("4")');await p.locator('.prayers select').first().selectOption('jamaah');await p.click('text=Add session');await p.getByLabel('Subject').fill('Biology');await p.getByLabel('Subject').blur();

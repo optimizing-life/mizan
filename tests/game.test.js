@@ -2,7 +2,7 @@ const PART=process.argv[2];const {chromium}=require('playwright'),fs=require('fs
 const ok=(n,c,x='')=>{console.log(c?'pass':'FAIL',n,x);if(!c)bad++};
 (async()=>{const b=await chromium.launch(),U=(process.env.MIZAN_URL||'http://localhost:8123/'),c=await b.newContext({viewport:{width:1200,height:900},timezoneId:'America/Chicago'}),p=await c.newPage(),errs=[];p.setDefaultTimeout(6000);p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>m.type()==='error'&&errs.push(m.text()));
 const db=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('mizan.v1'))),d0=async()=>Object.values((await db()).days).at(-1),toast=()=>p.textContent('#toast');
-await p.goto(U);await p.click('text=Start my own log');await p.waitForTimeout(200);
+await p.goto(U);await p.click('text=Start my own log');await p.waitForTimeout(200);await p.click('.tabs >> text=Everything');await p.waitForTimeout(200);
 await p.click('[aria-label="Add 40 g protein"]');ok('first badge',/First entry/.test(await toast()),await toast());await p.click('[aria-label="Add 40 g protein"]');await p.click('[aria-label="Add 25 g protein"]');ok('protein 105 done',(await d0()).protein===105&&/Protein done/.test(await toast()),await toast());const s1=(await d0()).score;await p.click('[aria-label="Add 40 g protein"]');ok('no points past goal',(await d0()).score===s1,s1);
 for(let i=0;i<4;i++)await p.click('[aria-label="Add 500 ml water"]');ok('water done',(await d0()).water===2000&&/Water done/.test(await toast()));
 await p.click('[aria-label="Add Strength workout"]');ok('workout done',/Workout done/.test(await toast()));await p.fill('[name=habit]','Called family');await p.click('text=Add habit');await p.getByLabel('Called family',{exact:true}).check();ok('habit saved',(await d0()).habits.length===1);
