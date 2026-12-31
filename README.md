@@ -86,7 +86,7 @@ Each has a target number of days, counted Monday to Sunday. They earn no points.
 
 ## Studied habits
 
-The Habits tab lists 20 lifestyle habits from `js/habits.js`, grouped by sleep, focus, body, mood and long-term health. Each has steps, what the research found, how strong it is and a link to the study. Track adds it to your daily or weekly habits, where you mark it Yes or No. Stop keeps the days already marked.
+The Habits tab lists the lifestyle habits in `js/habits.js`, grouped by sleep, focus, body, mood and long-term health, with search. Each has steps, what the research found, how strong it is and a link to the study. Track adds it to the Body section of the log, where you mark it Yes or No. Habits you write yourself stay under Plan. Stop keeps the days already marked.
 
 ## Study topics
 

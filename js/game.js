@@ -1,12 +1,13 @@
 // Points, levels, streaks and badges. Everything is worked out from the log itself.
 import * as S from './store.js';
+import { studied } from './habits.js';
 const cap = x => Math.max(0, Math.min(1, x));
 export const GROUPS = { sleep: ['Sleep', 'var(--sleep)'], study: ['Study', 'var(--study)'], prayer: ['Prayer', 'var(--prayer)'], dose: ['Supplements', 'var(--dose)'], body: ['Body', 'var(--body)'], mind: ['Mind and journal', 'var(--mind)'] };
 
 // Each goal: share is 0 to 1. It stops at 1, so doing more than the goal never earns more.
 // The to-do list needs to know which day it is, so it only counts when k is given. The weekly challenge leaves it out.
 export function goals(d, k) {
-  const st = S.db.settings, hrs = S.sleepHours(d), pr = S.PRAYERS.map(p => d.prayers[p]).filter(x => x !== 'excused'), plan = S.db.stack.filter(s => S.due(s, k)), taken = plan.filter(s => d.doses.some(x => x.id === s.id)).length, mv = (d.workouts || []).reduce((a, w) => a + w.min, 0), hab = S.db.habits.filter(x => d.habits?.includes(x.id)).length, felt = ['focus', 'energy', 'mood'].filter(k => d[k]).length;
+  const st = S.db.settings, hrs = S.sleepHours(d), pr = S.PRAYERS.map(p => d.prayers[p]).filter(x => x !== 'excused'), plan = S.db.stack.filter(s => S.due(s, k)), taken = plan.filter(s => d.doses.some(x => x.id === s.id)).length, mv = (d.workouts || []).reduce((a, w) => a + w.min, 0), own = S.db.habits.filter(x => !studied(x)), lab = S.db.habits.filter(studied), did = l => l.filter(x => d.habits?.includes(x.id)).length, felt = ['focus', 'energy', 'mood'].filter(k => d[k]).length;
   // Only progress made that day earns points, so a carried-over task can't pay twice.
   const todo = k ? S.todosOn(k).map(t => { const was = S.pctAt(t, S.shift(k, -1)); return [cap((S.pctAt(t, k) - was) / (100 - was)), S.pctAt(t, k) >= 100]; }) : [], clear = S.db.avoid.filter(x => d.avoid[x.id] === 'yes').length;
   const out = [
@@ -18,7 +19,8 @@ export function goals(d, k) {
     ['protein', 'body', 'Protein', 10, cap((d.protein || 0) / st.proteinGoal), `${Math.round(d.protein || 0)} of ${st.proteinGoal} g`],
     ['water', 'body', 'Water', 10, cap((d.water || 0) / st.waterGoal), `${S.vol(d.water || 0)} of ${S.vol(st.waterGoal)} ${st.waterIn}`],
     ['workout', 'body', 'Workout', 10, d.rest ? 1 : cap(mv / st.workoutGoal), d.rest ? 'Rest day' : `${mv} of ${st.workoutGoal} min`],
-    S.db.habits.length ? ['habits', 'mind', 'Your habits', 5, hab / S.db.habits.length, `${hab} of ${S.db.habits.length}`] : null,
+    own.length ? ['habits', 'mind', 'Your habits', 5, did(own) / own.length, `${did(own)} of ${own.length}`] : null,
+    lab.length ? ['studied', 'body', 'Studied habits', 5, did(lab) / lab.length, `${did(lab)} of ${lab.length}`] : null,
     S.db.avoid.length ? ['avoid', 'mind', 'Avoid list', 5, clear / S.db.avoid.length, `${clear} of ${S.db.avoid.length} avoided`] : null,
     ['mind', 'mind', 'Check-in', 5, felt / 3, `${felt} of 3 rated`],
     ['journal', 'mind', 'Journal', 5, S.wrote(d) ? 1 : 0, S.wrote(d) ? 'Written' : 'Not written'],
