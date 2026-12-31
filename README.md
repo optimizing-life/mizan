@@ -110,7 +110,7 @@ Add supplements from the box in the Log's Body tab or at the top of Supplements.
 
 `js/evidence.js` holds what 25 common supplements do, what they have been studied for, how strong the evidence is, the dose studies used and the upper limit, each linked to PubMed, NIH or the FDA. It is a hand-written summary of those pages, checked in December 2026, and not medical advice.
 
-`js/peptides.js` does the same for 21 peptides, with their FDA status. It gives no dose for unapproved ones, because none has been established. `js/timing.js` holds the best time to take each item and how long studies or health agencies consider safe. Each item in the stack can also have a schedule (`every`, in days) and a cycle (`start`, days `on`, days `off`). Days off don't count against the score.
+`js/peptides.js` does the same for 21 peptides, with their FDA status. It gives no dose for unapproved ones, because none has been established. `js/meds.js` holds the timing directions for common medicines, from MedlinePlus and the NHS. `js/timing.js` works out the earliest, best and latest time for each item from your usual sleep, keeps items that block each other apart, and shows "no set limit" when no source gives one. It also holds the best time to take each item and how long studies or health agencies consider safe. Each item in the stack can also have a schedule (`every`, in days) and a cycle (`start`, days `on`, days `off`). Days off don't count against the score.
 
 ### Experimental peptides
 
