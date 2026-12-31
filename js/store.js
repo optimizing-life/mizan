@@ -50,8 +50,8 @@ function clean(o) {
   b.habits = arr(o.habits).filter(x => /^[\w-]+$/.test(x.id)).map(x => ({ id: x.id, name: str(x.name, 80) }));
   b.weekly = arr(o.weekly).filter(x => /^[\w-]+$/.test(x.id)).map(x => ({ id: x.id, name: str(x.name, 80), times: Math.max(1, Math.min(7, Math.round(num(x.times) || 1))) }));
   b.avoid = arr(o.avoid).filter(x => /^[\w-]+$/.test(x.id)).map(x => ({ id: x.id, name: str(x.name, 80) }));
-  b.todos = arr(o.todos).filter(x => isDate(x.from) && str(x.text).trim()).map(x => ({ text: str(x.text), from: x.from, gone: isDate(x.gone) ? x.gone : '', p: Object.fromEntries(Object.entries(x.p || {}).filter(([k, v]) => isDate(k) && num(v) != null).map(([k, v]) => [k, Math.max(0, Math.min(100, num(v)))])) }));
-  b.goals = arr(o.goals).filter(x => str(x.text).trim()).map(x => ({ text: str(x.text), by: isDate(x.by) ? x.by : '', pct: Math.max(0, Math.min(100, num(x.pct) || 0)), done: isDate(x.done) ? x.done : '' }));
+  b.todos = arr(o.todos).filter(x => isDate(x.from) && str(x.text).trim()).map(x => ({ text: str(x.text), from: x.from, gone: isDate(x.gone) ? x.gone : '', due: isDate(x.due) ? x.due : '', at: time(x.at), off: isDate(x.off) ? x.off : '', p: Object.fromEntries(Object.entries(x.p || {}).filter(([k, v]) => isDate(k) && num(v) != null).map(([k, v]) => [k, Math.max(0, Math.min(100, num(v)))])) }));
+  b.goals = arr(o.goals).filter(x => str(x.text).trim()).map(x => ({ text: str(x.text), by: isDate(x.by) ? x.by : '', at: time(x.at), pct: Math.max(0, Math.min(100, num(x.pct) || 0)), done: isDate(x.done) ? x.done : '' }));
   b.queue = arr(o.queue).filter(x => str(x.text).trim()).map(x => ({ text: str(x.text), kind: kindOf(x.kind) }));
   b.wishes = arr(o.wishes).filter(x => str(x.text).trim() && Object.hasOwn(WISHES, x.kind)).map(x => ({ text: str(x.text, 120), kind: x.kind, cost: num(x.cost) > 0 ? num(x.cost) : null, got: /^\d{4}-\d\d-\d\d$/.test(x.got) ? x.got : '' }));
   b.topics = arr(o.topics).filter(x => str(x.text).trim() && Object.hasOwn(TOPICS, x.state)).map(x => ({ text: str(x.text, 120), state: x.state }));
@@ -91,7 +91,14 @@ export const KINDS = { article: 'Scientific article', novel: 'Novel', book: 'Non
 const kindOf = x => Object.hasOwn(KINDS, x) ? x : 'other';
 export const WISHES = { need: 'Needs', want: 'Wants' };
 export const UNITS = ['mg', 'g', 'mcg', 'IU', 'ml', 'caps', 'CFU'];
-export const todosOn = k => db.todos.filter(t => t.from <= k && !(t.gone && k >= t.gone) && pctAt(t, shift(k, -1)) < 100);
+export const todosOn = k => db.todos.filter(t => t.from <= k && !(t.gone && k >= t.gone) && !(t.off && t.off <= k && k < t.due) && pctAt(t, shift(k, -1)) < 100);
+// A task dated ahead waits off the list from the day it was dated (off) until the day it is due.
+export function setDue(t, k, due) {
+  if (due > k) { if (!(t.off && t.due > k)) t.off = k; t.due = due; }
+  else { t.due = due || (t.off && t.off < k && t.due > k ? k : ''); if (t.off >= k || !t.due) t.off = ''; }
+}
+export const comingUp = k => db.todos.filter(t => !t.gone && t.off && t.due > k && pctAt(t, k) < 100).sort((a, b) => (a.due + (a.at || '99')) < (b.due + (b.at || '99')) ? -1 : 1);
+export const atTime = t => { const m = mins(t); return m == null ? '' : new Date(2000, 0, 1, 0, m).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }); };
 export const todoPct = k => { const v = todosOn(k); return v.length ? v.reduce((a, t) => a + pctAt(t, k), 0) / v.length : null; };
 export function setTodo(t, k, v) { t.p[k] = v; if (v >= 100) for (const d in t.p) if (d > k) delete t.p[d]; } // finished on a past day means finished since
 export function dropTodo(t, k) { if (t.from >= k) db.todos.splice(db.todos.indexOf(t), 1); else t.gone = k; } // earlier days keep it
@@ -128,8 +135,8 @@ function makeSample() {
   b.habits = [{ id: 'h-1', name: 'Morning walk' }, { id: 'h-2', name: 'No phone in bed' }]; b.rewards = [{ level: 8, text: 'New running shoes', claimed: true }, { level: 12, text: 'Weekend trip', claimed: false }];
   b.weekly = [{ id: 'w-1', name: 'Call my parents', times: 2 }, { id: 'w-2', name: 'Clean my room', times: 1 }];
   b.avoid = [{ id: 'a-1', name: 'Scrolling after 10 pm' }, { id: 'a-2', name: 'Energy drinks' }];
-  b.todos = [{ text: 'Send the lab application', from: shift(end, -2), gone: '', p: { [shift(end, -2)]: 20, [shift(end, -1)]: 60 } }, { text: 'Book a dentist visit', from: shift(end, -1), gone: '', p: { [end]: 100 } }, { text: 'Outline the biology essay', from: end, gone: '', p: { [end]: 25 } }];
-  b.goals = [{ text: 'Run a 10K', by: shift(end, 75), pct: 40, done: '' }, { text: 'Read 12 books this year', by: '', pct: 65, done: '' }, { text: 'Cook at home four nights a week', by: '', pct: 100, done: shift(end, -12) }];
+  b.todos = [{ text: 'Send the lab application', from: shift(end, -2), gone: '', p: { [shift(end, -2)]: 20, [shift(end, -1)]: 60 } }, { text: 'Book a dentist visit', from: shift(end, -1), gone: '', p: { [end]: 100 } }, { text: 'Outline the biology essay', from: end, gone: '', due: end, at: '18:00', p: { [end]: 25 } }, { text: 'Pick up my package', from: end, gone: '', due: shift(end, 2), at: '15:30', off: end, p: {} }];
+  b.goals = [{ text: 'Run a 10K', by: shift(end, 75), at: '08:00', pct: 40, done: '' }, { text: 'Read 12 books this year', by: '', pct: 65, done: '' }, { text: 'Cook at home four nights a week', by: '', pct: 100, done: shift(end, -12) }];
   b.queue = [{ text: 'How naps affect memory', kind: 'research' }, { text: 'The Alchemist', kind: 'novel' }];
   b.wishes = [{ text: 'Winter shoes', kind: 'need', cost: 80, got: '' }, { text: 'Biology textbook', kind: 'need', cost: 45, got: '' }, { text: 'Noise-cancelling headphones', kind: 'want', cost: 199, got: '' }];
   b.topics = [{ text: 'Enzyme kinetics', state: 'review' }, { text: 'Acids and bases', state: 'hard' }, { text: 'Cell signalling', state: 'good' }];

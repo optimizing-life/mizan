@@ -44,6 +44,14 @@ Six themes, one at a time: Plan, Body, Prayer, Study, Productivity, Reflect. Eve
 
 Every item has an Edit button that opens it in place. Changes save when you leave the box or press Done; Escape puts the old values back. Renaming keeps an item's history.
 
+## Dates and times
+
+Tasks and goals take an optional date and time. A task dated ahead waits under Coming up and joins the list on its day. There are no alerts, since the site only runs while it is open.
+
+## Reordering
+
+Drag the dots at the start of a row, use the arrow keys on them, or tap them for up and down buttons.
+
 ## To-do list
 
 Each task has a percentage. Anything under 100 shows up again the next day where you left it, and past days keep the figure they ended on. Only progress made that day earns points.
