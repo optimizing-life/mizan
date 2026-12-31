@@ -40,9 +40,21 @@ Point weights, levels, streak rules and badges are all in `js/game.js`. Points s
 
 Each task has a percentage. Anything under 100 shows up again the next day where you left it, and past days keep the figure they ended on. Only progress made that day earns points.
 
+## Goals
+
+Bigger goals sit on today's page with a percentage and an optional target date. They earn no points.
+
+## Weekly habits
+
+Each has a target number of days, counted Monday to Sunday. They earn no points.
+
+## Study topics
+
+Three lists on today's page: need to review, struggling with, doing well in. A topic stays put until you move or remove it.
+
 ## Journal
 
-Four prompts. The last entry shows beside the new one, and older ones are a button away.
+Six prompts. The last entry shows beside the new one, and older ones are a button away.
 
 ## Interaction data
 

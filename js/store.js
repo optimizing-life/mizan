@@ -6,6 +6,8 @@ export const STATUS = { jamaah: 'In congregation', ontime: 'On time', late: 'Lat
 // Older logs stored a short code for the study subject.
 const OLD_SUBJECTS = { cp: 'Chem/Phys', cars: 'Reading', bb: 'Bio/Biochem', ps: 'Psych/Soc', other: 'Other' };
 
+export const TOPICS = { review: 'Need to review', hard: 'Struggling with', good: 'Doing well in' };
+
 export const pad = n => String(n).padStart(2, '0');
 export const keyOf = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 export const dateOf = k => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d, 12); };
@@ -18,7 +20,7 @@ export const clock = m => new Date(2000, 0, 1, 0, Math.round(m)).toLocaleTimeStr
 
 const blank = () => ({
   v: 1, settings: { sleepGoal: 7.5, studyGoal: 4, method: 'NorthAmerica', madhab: 'Shafi', lat: null, lon: null, theme: '', proteinGoal: 100, waterGoal: 2000, waterUnit: 'ml', workoutGoal: 30, prayerPoints: true, currency: '$' },
-  stack: [], days: {}, habits: [], todos: [], avoid: [], rewards: [], weeks: {}, lastBackup: null,
+  stack: [], days: {}, habits: [], weekly: [], todos: [], goals: [], topics: [], avoid: [], rewards: [], weeks: {}, lastBackup: null,
 });
 
 export let db, sample = false;
@@ -46,16 +48,20 @@ function clean(o) {
   const arr = x => Array.isArray(x) ? x : [];
   b.stack = arr(o.stack).map(x => ({ id: str(x.id, 80), name: str(x.name), parent: str(x.parent, 80), kind: x.kind === 'd' ? 'd' : 's', dose: num(x.dose), unit: str(x.unit, 12), time: time(x.time) })).filter(x => /^[\w-]+$/.test(x.id));
   b.habits = arr(o.habits).filter(x => /^[\w-]+$/.test(x.id)).map(x => ({ id: x.id, name: str(x.name, 80) }));
+  b.weekly = arr(o.weekly).filter(x => /^[\w-]+$/.test(x.id)).map(x => ({ id: x.id, name: str(x.name, 80), times: Math.max(1, Math.min(7, Math.round(num(x.times) || 1))) }));
   b.avoid = arr(o.avoid).filter(x => /^[\w-]+$/.test(x.id)).map(x => ({ id: x.id, name: str(x.name, 80) }));
   b.todos = arr(o.todos).filter(x => isDate(x.from) && str(x.text).trim()).map(x => ({ text: str(x.text), from: x.from, gone: isDate(x.gone) ? x.gone : '', p: Object.fromEntries(Object.entries(x.p || {}).filter(([k, v]) => isDate(k) && num(v) != null).map(([k, v]) => [k, Math.max(0, Math.min(100, num(v)))])) }));
+  b.goals = arr(o.goals).filter(x => str(x.text).trim()).map(x => ({ text: str(x.text), by: isDate(x.by) ? x.by : '', pct: Math.max(0, Math.min(100, num(x.pct) || 0)), done: isDate(x.done) ? x.done : '' }));
+  b.topics = arr(o.topics).filter(x => str(x.text).trim() && Object.hasOwn(TOPICS, x.state)).map(x => ({ text: str(x.text, 120), state: x.state }));
   b.rewards = arr(o.rewards).filter(x => num(x.level) > 0).map(x => ({ level: num(x.level), text: str(x.text), claimed: !!x.claimed }));
   for (const [k, w] of Object.entries(o.weeks || {})) if (isDate(k) && w) b.weeks[k] = { id: str(w.id, 20), won: !!w.won };
   for (const x of ['exams', 'sets']) if (arr(o[x]).length) b[x] = o[x]; // no longer shown, but kept so an older log loses nothing
   for (const [k, d] of Object.entries(o.days)) {
     if (!isDate(k) || !d) continue;
     b.days[k] = {
-      bed: time(d.bed), wake: time(d.wake), quality: num(d.quality), energy: num(d.energy), focus: num(d.focus), mood: num(d.mood), rt: num(d.rt), quran: num(d.quran), caffeine: num(d.caffeine), lastCaf: time(d.lastCaf), fasting: !!d.fasting, note: str(d.note, 20000), win: str(d.win, 2000), hard: str(d.hard, 2000), next: str(d.next, 2000), protein: num(d.protein), water: num(d.water), steps: num(d.steps), rest: !!d.rest, score: num(d.score),
+      bed: time(d.bed), wake: time(d.wake), quality: num(d.quality), energy: num(d.energy), focus: num(d.focus), mood: num(d.mood), rt: num(d.rt), quran: num(d.quran), caffeine: num(d.caffeine), lastCaf: time(d.lastCaf), fasting: !!d.fasting, note: str(d.note, 20000), win: str(d.win, 2000), hard: str(d.hard, 2000), fear: str(d.fear, 2000), aim: str(d.aim, 2000), next: str(d.next, 2000), protein: num(d.protein), water: num(d.water), steps: num(d.steps), rest: !!d.rest, score: num(d.score),
       workouts: arr(d.workouts).map(x => ({ type: str(x.type, 40), min: num(x.min) || 0, effort: num(x.effort) })), habits: arr(d.habits).filter(x => typeof x === 'string'),
+      weekly: arr(d.weekly).filter(x => typeof x === 'string'),
       spent: arr(d.spent).filter(x => num(x.amount) > 0).map(x => ({ amount: num(x.amount), what: str(x.what, 80) })),
       avoid: Object.fromEntries(Object.entries(d.avoid || {}).filter(([id, v]) => /^[\w-]+$/.test(id) && ['yes', 'no'].includes(v))),
       prayers: Object.fromEntries(PRAYERS.filter(p => STATUS[d.prayers?.[p]]).map(p => [p, d.prayers[p]])),
@@ -67,8 +73,8 @@ function clean(o) {
   return b;
 }
 
-export const wrote = d => !!(d.win || d.hard || d.next || d.note);
-export const emptyDay = () => ({ prayers: {}, study: [], doses: [], workouts: [], habits: [], spent: [], avoid: {} });
+export const wrote = d => !!(d.win || d.hard || d.fear || d.next || d.aim || d.note);
+export const emptyDay = () => ({ prayers: {}, study: [], doses: [], workouts: [], habits: [], weekly: [], spent: [], avoid: {} });
 export const day = k => db.days[k] || emptyDay();
 export function edit(k, fn) { const d = db.days[k] ||= emptyDay(); fn(d); d.score = hooks.score?.(d, k) ?? null; return save(); }
 export const hooks = {};
@@ -112,8 +118,11 @@ function makeSample() {
     { id: 'C2346521', name: 'Zinc', parent: '', kind: 's', dose: 25, unit: 'mg', time: '09:00' }, { id: 'C0076380', name: 'L-Theanine', parent: '', kind: 's', dose: 200, unit: 'mg', time: '09:00' },
     { id: 'C1509560', name: 'Magnesium Glycinate', parent: 'C0024467', kind: 's', dose: 300, unit: 'mg', time: '21:30' }];
   b.habits = [{ id: 'h-1', name: 'Morning walk' }, { id: 'h-2', name: 'No phone in bed' }]; b.rewards = [{ level: 8, text: 'New running shoes', claimed: true }, { level: 12, text: 'Weekend trip', claimed: false }];
+  b.weekly = [{ id: 'w-1', name: 'Call my parents', times: 2 }, { id: 'w-2', name: 'Clean my room', times: 1 }];
   b.avoid = [{ id: 'a-1', name: 'Scrolling after 10 pm' }, { id: 'a-2', name: 'Energy drinks' }];
   b.todos = [{ text: 'Send the lab application', from: shift(end, -2), gone: '', p: { [shift(end, -2)]: 20, [shift(end, -1)]: 60 } }, { text: 'Book a dentist visit', from: shift(end, -1), gone: '', p: { [end]: 100 } }, { text: 'Outline the biology essay', from: end, gone: '', p: { [end]: 25 } }];
+  b.goals = [{ text: 'Run a 10K', by: shift(end, 75), pct: 40, done: '' }, { text: 'Read 12 books this year', by: '', pct: 65, done: '' }, { text: 'Cook at home four nights a week', by: '', pct: 100, done: shift(end, -12) }];
+  b.topics = [{ text: 'Enzyme kinetics', state: 'review' }, { text: 'Acids and bases', state: 'hard' }, { text: 'Cell signalling', state: 'good' }];
   let prev = 7.3;
   days.forEach((k, i) => {
     if (i === 23 || i === 41) return;
@@ -126,8 +135,9 @@ function makeSample() {
     b.stack.forEach(s => { if (r() < .88) d.doses.push({ id: s.id, name: s.name, dose: s.dose, unit: s.unit, time: hm(mins(s.time) + n() * 25) }); });
     const w = 11 * Math.sin(i), go = [1, 3, 5, 6].includes(dateOf(k).getDay()); d.protein = Math.round(96 + n() * 22 + i * .15); d.water = Math.round((1900 + n() * 480 - late * 6) / 50) * 50; d.steps = Math.round(7600 + n() * 2300 + w * 40); d.rest = !go && r() < .5; if (go && r() < .88) d.workouts.push({ type: ['Strength', 'Running', 'Strength', 'Sports'][i % 4], min: 30 + Math.round(r() * 6) * 5, effort: cl(3.3 + n()) }); b.habits.forEach(x => { if (r() < .7) d.habits.push(x.id); }); if (r() < .75) d.win = 'Sample win: finished my reading before lunch.';
     // Set without r(), so the rest of the sample stays the same.
+    if (i % 3 === 0) d.weekly.push('w-1'); if (i % 7 === 5) d.weekly.push('w-2');
     d.avoid = { 'a-1': i % 9 === 4 ? 'no' : 'yes', 'a-2': i % 13 === 5 ? 'no' : 'yes' }; if (i % 3 !== 1) d.spent.push({ amount: 6 + (i * 7) % 11 + .5, what: 'Lunch' }); if (i % 7 === 2) d.spent.push({ amount: 38 + (i * 5) % 23, what: 'Groceries' }); if (i === 59) d.spent = [{ amount: 4.75, what: 'Coffee' }, { amount: 12.5, what: 'Lunch' }];
-    if (i > 49 && i < 59) { d.win ||= 'Sample win: kept my morning walk.'; d.hard = ['Lost an hour to my phone after lunch.', 'Too tired to focus in the evening.', 'Skipped the gym because of rain.'][i % 3]; d.next = ['Leave the phone in another room.', 'Be in bed by 11.', 'Do the hardest task first.'][i % 3]; }
+    if (i > 49 && i < 59) { d.win ||= 'Sample win: kept my morning walk.'; d.hard = ['Lost an hour to my phone after lunch.', 'Too tired to focus in the evening.', 'Skipped the gym because of rain.'][i % 3]; d.next = ['Leave the phone in another room.', 'Be in bed by 11.', 'Do the hardest task first.'][i % 3]; d.fear = ['Falling behind on my reading.', 'Speaking up in the meeting.', 'Not hearing back about the lab.'][i % 3]; d.aim = ['Finish the lab application.', 'Three runs this week.', 'Call home more often.'][i % 3]; }
     b.days[k] = d; prev = hrs;
   });
   b.days[days[57]].note = 'Sample note: studied late again and it showed at Fajr. Moving the last block to before Maghrib.';
